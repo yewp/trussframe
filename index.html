@@ -2037,6 +2037,9 @@ if (IS_NODE && require.main === module) {
   // cab (from analyze, for models with cables): { slack: Set of the member ids of slack cables, k: the axial
   // stiffness EA/L a slack cable keeps (0: none), check: whether to run the accuracy check at the end, pre: Map of
   // member id -> how much shorter (m) a pretensioned cable is than the distance between its nodes (pretensionOf) }
+  // a member's weight per length (kN/m): its section's own (dims._w: a wire rope from a catalog, whose weight is more
+  // than its metallic area's) or its material's unit weight times the section's area
+  const weightPerLength = (mat, sec, A0) => (sec && sec.dims && sec.dims._w > 0 ? sec.dims._w : (mat.gamma || 0) * A0);
   function analyzeOnce(model, loads, factors, opts, cab) {
     const nodes = model.nodes, nn = nodes.length;
     if (!nn) throw new Error('The model has no nodes.');
@@ -2117,10 +2120,11 @@ if (IS_NODE && require.main === module) {
       const c = dx / L, s = dy / L;
       // self-weight from the real area A0: the axially rigid option scales A for stiffness only. A cable's weight goes
       // half to each end node (as a truss member's is idealised), so it carries no load along its length
-      const ld = memberLoadLocal(c, s, caseId => loads.member(caseId, mb.id), factors, L, cable ? 0 : (mat.gamma || 0) * A0);
-      if (cable && mat.gamma) {
+      const wl = weightPerLength(mat, sec, A0);
+      const ld = memberLoadLocal(c, s, caseId => loads.member(caseId, mb.id), factors, L, cable ? 0 : wl);
+      if (cable && wl) {
         let w = 0;
-        for (const [caseId, f] of factors) { const ml = loads.member(caseId, mb.id); if (f && ml && ml.selfWeight) w += f * mat.gamma * A0 * L; }
+        for (const [caseId, f] of factors) { const ml = loads.member(caseId, mb.id); if (f && ml && ml.selfWeight) w += f * wl * L; }
         if (w) lumps.push([a, -w / 2], [b, -w / 2]);
       }
       const Tc = (ld.tTop + ld.tBot) / 2, kth = -alpha * (ld.tTop - ld.tBot) / h;
@@ -2577,8 +2581,8 @@ if (IS_NODE && require.main === module) {
       const mb = model.members.find(m => m.id === id), mat = mats.get(mb.material), sec = secs.get(mb.section);
       const n1 = nodes.get(mb.i), n2 = nodes.get(mb.j), L = Math.hypot(n2.x - n1.x, n2.y - n1.y);
       const A0 = sectionProps(sec).A, E = (sec.dims && sec.dims._E > 0 ? sec.dims._E : mat.E) * 1000;
-      const w = (mat.gamma || 0) * A0 * Math.abs(n2.x - n1.x) / L;
-      if (!(w > 1e-12 * (mat.gamma || 0) * A0)) return;
+      const wl = weightPerLength(mat, sec, A0), w = wl * Math.abs(n2.x - n1.x) / L;
+      if (!(w > 1e-12 * wl)) return;
       const f = L / (E * A0), c = w * w * L ** 3 / 24, Ts = w * L;
       const sc = { L, f, c, Ts, ks: 1 / (f + 2 * c / Ts ** 3), w, T0 };
       // with no load it carries T0, where a straight cable shortened by pt.e (worked out without the sag) would:
@@ -3494,7 +3498,8 @@ if (IS_NODE && require.main === module) {
 //   AISC 360-22 checks of round steel pipe and HSS (posts): E3 with E7, F8, G5 and H1.
 //   Caltrans falsework rules (Standard Specifications 48-2.02B(3), Falsework Manual ch. 5): ASD, the allowable
 //   compressive stress from flexure, the combined stress expression, NDS bearing perpendicular to the grain.
-//   Structural strand (ASTM A586) and wire rope (A603) tables, for the analysis (no strength check).
+//   Structural strand (ASTM A586) and wire rope (A603) tables, and general purpose wire rope (6x19 and 6x37 class
+//   IWRC, EIPS and IPS), for the analysis (no strength check).
 // Units: section dimensions in mm, E and Fy in MPa, lengths in m, forces in kN and moments in kN·m.
 (function (root) {
   // ---------- ASCE 7-22 load combinations ----------
@@ -4261,8 +4266,59 @@ if (IS_NODE && require.main === module) {
       ['1', 1, 0.471, 45.7], ['1-1/8', 1.125, 0.596, 57.8], ['1-1/4', 1.25, 0.745, 72.2], ['1-3/8', 1.375, 0.906, 87.8], ['1-1/2', 1.5, 1.076, 104],
       ['1-5/8', 1.625, 1.27, 123], ['1-3/4', 1.75, 1.47, 143], ['1-7/8', 1.875, 1.69, 164], ['2', 2, 1.92, 186]] },
   };
-  // a table row in the app's units: { family, name, d (mm), A (mm²), E (MPa), mbf (kN), tons }
-  const ropeRow = (family, r) => ({ family, name: `${r[0]} in ${ROPES[family].short}`, d: r[1] * 25.4, A: r[2] * 645.16, E: ROPES[family].E * KSI, mbf: r[3] * TON, tons: r[3] });
+  // General purpose wire rope, as falsework bracing uses it: 6x19 class and 6x37 class, IWRC, bright, EIPS and IPS
+  // (Federal Specification RR-W-410). The minimum breaking strength (lb) and weight (lb/ft) by nominal diameter as
+  // Lexco Cable's catalog lists them; the two classes have the same strengths and weights, but for 5/8 in IPS (35,400
+  // and 35,800 lb), and 6x37 goes on to 3-3/4 in. The catalog gives no metallic area or E: they are taken as 0.472 d²
+  // and 13,500 ksi, the values of Caltrans' example 1/2 in 6x19 IWRC (Falsework Manual, Appendix D-18: 0.118 in²,
+  // 13.5 × 10⁶ psi). Typical only: the maker's values govern (Caltrans asks for them on the shop drawings). Not
+  // prestretched: its construction stretch (Caltrans: 1/2 to 1 % of the length) is not in the analysis.
+  // [size, d (in), weight (lb/ft), 6x19 EIPS, 6x19 IPS, 6x37 EIPS, 6x37 IPS (lb; 0: not in that class)]
+  const GP_ROPE = [
+    ['1/4', 0.25, 0.12, 6800, 5880, 6800, 5880], ['5/16', 0.3125, 0.18, 10540, 9160, 10540, 9160], ['3/8', 0.375, 0.26, 15100, 13120, 15100, 13120],
+    ['7/16', 0.4375, 0.35, 20400, 17780, 20400, 17780], ['1/2', 0.5, 0.46, 26600, 23000, 26600, 23000], ['9/16', 0.5625, 0.59, 33600, 29000, 33600, 29000],
+    ['5/8', 0.625, 0.72, 41200, 35400, 41200, 35800], ['3/4', 0.75, 1.04, 58800, 51200, 58800, 51200], ['7/8', 0.875, 1.42, 79600, 69200, 79600, 69200],
+    ['1', 1, 1.85, 103400, 89800, 103400, 89800], ['1-1/8', 1.125, 2.34, 130000, 113000, 130000, 113000], ['1-1/4', 1.25, 2.89, 159800, 138800, 159800, 138800],
+    ['1-3/8', 1.375, 3.50, 192000, 167000, 192000, 167000], ['1-1/2', 1.5, 4.16, 228000, 197800, 228000, 197800], ['1-5/8', 1.625, 4.88, 264000, 230000, 264000, 230000],
+    ['1-3/4', 1.75, 5.67, 306000, 266000, 306000, 266000], ['1-7/8', 1.875, 6.50, 348000, 304000, 348000, 304000], ['2', 2, 7.39, 396000, 344000, 396000, 344000],
+    ['2-1/8', 2.125, 8.35, 442000, 384000, 442000, 384000], ['2-1/4', 2.25, 9.36, 494000, 430000, 494000, 430000], ['2-3/8', 2.375, 10.4, 548000, 478000, 548000, 478000],
+    ['2-1/2', 2.5, 11.6, 604000, 524000, 604000, 524000], ['2-5/8', 2.625, 12.8, 662000, 576000, 662000, 576000], ['2-3/4', 2.75, 14.0, 722000, 628000, 722000, 628000],
+    ['2-7/8', 2.875, 15.3, 0, 0, 784000, 682000], ['3', 3, 16.6, 0, 0, 850000, 740000], ['3-1/8', 3.125, 18.0, 0, 0, 916000, 798000],
+    ['3-1/4', 3.25, 19.5, 0, 0, 984000, 858000], ['3-3/8', 3.375, 21.0, 0, 0, 1058000, 918000], ['3-1/2', 3.5, 22.7, 0, 0, 1128000, 982000],
+    ['3-5/8', 3.625, 24.3, 0, 0, 1204000, 1046000], ['3-3/4', 3.75, 26.0, 0, 0, 1282000, 1114000],
+  ];
+  // as the other tables' rows, with the weight: [size, d (in), area (in²), minimum breaking force (tons), weight (lb/ft)]
+  [['6x19', 3], ['6x37', 5]].forEach(([cls, k]) => [['EIPS', 0], ['IPS', 1]].forEach(([grade, j]) => {
+    ROPES[`${cls}-${grade}`] = { name: `Wire rope ${cls} IWRC, ${grade}`, short: `${cls} IWRC ${grade}`, E: 13500, general: true,
+      rows: GP_ROPE.filter(r => r[k + j] > 0).map(r => [r[0], r[1], 0.472 * r[1] * r[1], r[k + j] / 2000, r[2]]) };
+  }));
+  // ---------- wire rope check (a factor of safety on the breaking force) ----------
+  // The end connections and their efficiency, as a fraction of the rope's strength: Caltrans Falsework Manual Table 5-2
+  // (spliced eye and thimble by diameter, in). key -> [words, efficiency or (d in) => efficiency]
+  const ROPE_ENDS = {
+    clips: ['Clips, Crosby (U-bolt) type', 0.80], socket: ['Socket, zinc type', 1.00], wedge: ['Wedge socket', 0.70],
+    clamp: ['Plate clamp, three-bolt type', 0.80], knot: ['Knot and clip (contractor\'s knot)', 0.50],
+    splice: ['Spliced eye and thimble', d => (d <= 0.25 + 1e-9 ? 1 : d <= 0.75 + 1e-9 ? 0.96 : d <= 1 + 1e-9 ? 0.88 : d <= 1.5 + 1e-9 ? 0.82 : d <= 2 + 1e-9 ? 0.75 : 0.70)],
+    full: ['Rated to the rope\'s full strength', 1.00],
+  };
+  const ropeEndEff = (key, dIn) => { const e = (ROPE_ENDS[key] || ROPE_ENDS.clips)[1]; return typeof e === 'function' ? e(dIn) : e; };
+  // The rope's tension under service loads against its allowable strength, the minimum breaking force × the end
+  // connection's efficiency / the factor of safety (Caltrans falsework: 3 on the minimum breaking force, Manual 5-5.06).
+  // rope: { mbf (kN) }; stations [{ x, N (kN, tension +) }]; design: { fs, eff }. Strengths in kN.
+  function checkRopeMember(rope, stations, design) {
+    const fs = design.fs, eff = design.eff, cap = rope.mbf * eff / fs;
+    let worst = { N: 0, x: 0 };
+    for (const s of stations) if (s.N > worst.N) worst = { N: s.N, x: s.x };
+    return { rope: true, method: 'asd', mbf: rope.mbf, fs, eff, cap, worst, ratio: worst.N / cap, governs: 'tension' };
+  }
+  // Caltrans' maximum drape after preloading (Falsework Manual Table 5-5), by nominal diameter (in) -> drape (in); its
+  // drape (Figure 5-18, as Appendix D-18 works it): A = w·X² / (8·P·cos θ), w the weight per length, X the horizontal
+  // span, P the preload, θ the slope. Lengths and forces in any one unit.
+  const CT_DRAPE = [[0.375, 1], [0.5, 2], [0.625, 2.75]];
+  const caltransDrapeLimit = dIn => { const r = CT_DRAPE.find(([d]) => Math.abs(d - dIn) < 1e-6); return r ? r[1] : null; };
+  const caltransDrape = (w, X, P, cosT) => w * X * X / (8 * P * cosT);
+  // a table row in the app's units: { family, name, d (mm), A (mm²), E (MPa), mbf (kN), tons, wt (kN/m, 0: not listed) }
+  const ropeRow = (family, r) => ({ family, name: `${r[0]} in ${ROPES[family].short}`, d: r[1] * 25.4, A: r[2] * 645.16, E: ROPES[family].E * KSI, mbf: r[3] * TON, tons: r[3], wt: r[4] ? r[4] * 0.0145939029 : 0 });
 
   // ---------- NDS 2024 wood members (rectangular sections) ----------
   // Reference design values (psi) of the wood grades the Materials tab starts from: NDS Supplement Table 4A
@@ -4400,7 +4456,7 @@ if (IS_NODE && require.main === module) {
   }
 
   const api = { LOAD_TYPES, guessLoadType, asce7Combos, iShapeProps, compression, flexure, shear, cbOf, momentAt, checkSteelMember,
-    ROD_GRADES, rodGradeOf, checkRodMember, ROPES, ropeRow, caltransFb, checkPipeMember, woodBearing,
+    ROD_GRADES, rodGradeOf, checkRodMember, ROPES, ropeRow, ROPE_ENDS, ropeEndEff, checkRopeMember, caltransDrapeLimit, caltransDrape, caltransFb, checkPipeMember, woodBearing,
     girderProps, boxProps, channelProps, teeProps, angleProps, doubleAngleProps, flexureI, flexureWeak, checkShapeMember,
     PSI, NDS_GRADES, LRFD_F, ndsGradeValues, nominalIn, sizeFactor, flatUse, beamLe, checkWoodMember };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -7521,10 +7577,22 @@ function solverModel(m = st.model) {
     sections: m.sections.map(s => ({ id: s.id, name: s.name, type: s.type, dims: dimsToMetres(s), ...(sectionWeak(s) ? { weak: true } : {}) })),
   };
 }
+// A wire rope's construction stretch (% of its length): the permanent stretch it takes as it is first loaded, as the
+// wires and strands bed in (Caltrans Falsework Manual 5-5.09C(2): ½ to 1% for a new rope loaded to its working
+// strength). Set in the Sections tab (cat.rope.cs); blank: 0.5% for general purpose rope (Caltrans' example), none for
+// structural strand and rope, which are prestretched.
+const ropeCS = rope => (rope.cs != null && rope.cs >= 0 ? rope.cs : Design.ROPES[rope.family] && Design.ROPES[rope.family].general ? 0.5 : 0);
+// A rope's E for the analysis (MPa): its own, softened by its construction stretch. Caltrans takes that stretch as
+// CS × L × P / (0.65 MBF) (all of it by the time the load reaches 0.65 MBF, about its yield), so the rope stretches
+// P·L/(E·A) + CS·L·P/(0.65·MBF): an E of 1 / (1/E + CS·A / (0.65·MBF)). A in mm², MBF in kN.
+function ropeE(rope, A) {
+  const cs = ropeCS(rope) / 100;
+  return cs > 0 && rope.mbf > 0 && A > 0 ? 1 / (1 / rope.E + cs * A / (0.65 * rope.mbf * 1000)) : rope.E;
+}
 function dimsToMetres(s) {
   const d = s.dims, out = {};
   // (a wire rope or strand from the table: its own E, which the solver uses for the member instead of the material's)
-  if (s.type === 'generic') return { A: d.A * 1e-6, I: d.I * 1e-12, h: d.h * 1e-3, ...(s.cat && s.cat.rope && s.cat.rope.E > 0 ? { _E: s.cat.rope.E } : {}) };
+  if (s.type === 'generic') return { A: d.A * 1e-6, I: d.I * 1e-12, h: d.h * 1e-3, ...(s.cat && s.cat.rope && s.cat.rope.E > 0 ? { _E: ropeE(s.cat.rope, d.A) } : {}), ...(s.cat && s.cat.rope && s.cat.rope.wt > 0 ? { _w: s.cat.rope.wt } : {}) };
   for (const k in d) out[k] = d[k] / 1000;
   // a section from the AISC table: its published A and Ix (with the root fillets) are the ones analyzed
   // (turned 90°, sectionWeak: about its weak axis, the published Iy)
@@ -7546,6 +7614,7 @@ function factorsFor(active, m = st.model) {
 // a member's weight per meter (kN/m), from the real area of its section
 function selfWeightOf(mb, m = st.model) {
   const mat = m.materials.find(x => x.id === mb.material), sec = m.sections.find(x => x.id === mb.section);
+  if (sec && sec.cat && sec.cat.rope && sec.cat.rope.wt > 0) return sec.cat.rope.wt; // (a catalog wire rope: its own weight)
   return mat && sec ? (mat.gamma || 0) * FrameSolver.sectionProps({ type: sec.type, dims: dimsToMetres(sec) }).A : 0;
 }
 const caseHasSW = (c, m = st.model) => !!(m.cases.find(x => x.id === c) || {}).selfWeight;
@@ -14393,6 +14462,14 @@ panel.addEventListener('change', e => {
           if (v === '' || steelCheckable(mb).shape !== 'L2') continue;
           mb.design = { ...(mb.design || {}) }; if (v === 'snug') mb.design.conn = 'snug'; else delete mb.design.conn; if (!Object.keys(mb.design).length) delete mb.design;
         }
+        else if (id === 'md-fs') { // a rope's factor of safety on its breaking force (blank or 0: Caltrans' 3, or not checked)
+          if (!ropeOf(mb)) continue;
+          mb.design = { ...(mb.design || {}) }; if (f > 0) mb.design.fs = f; else delete mb.design.fs; if (!Object.keys(mb.design).length) delete mb.design;
+        }
+        else if (id === 'md-rend') { // a rope's end connections (Caltrans Table 5-2): 'clips' (the default) or another; '' is "(differ)"
+          if (v === '' || !ropeOf(mb)) continue;
+          mb.design = { ...(mb.design || {}) }; if (v !== 'clips' && Design.ROPE_ENDS[v]) mb.design.rend = v; else delete mb.design.rend; if (!Object.keys(mb.design).length) delete mb.design;
+        }
         else if (id === 'md-grade' || id === 'md-ends') {
           if (v === '' || !steelCheckable(mb).rod) continue;
           const k = id === 'md-grade' ? 'grade' : 'ends', keep = id === 'md-grade' ? (v !== 'auto' && Design.ROD_GRADES[v] ? v : null) : (v === 'upset' ? v : null);
@@ -14517,7 +14594,7 @@ function panelSections() {
   const uses = id => m.members.filter(x => x.section === id).length;
   const props = cur ? sectionTable(cur) : '';
   return `<div class="row"><h3 style="flex:1">Sections</h3><button class="btn small" data-act="sec-add">Add section</button>${cur ? '<button class="btn small" data-act="sec-dup" title="A copy of this section, to change">Duplicate</button>' : ''}</div>
-  <div class="list">${m.sections.map(x => `<div class="item ${cur && x.id === cur.id ? 'on' : ''}" data-sec="${x.id}"><span>${esc(x.name)}</span><span class="meta">${x.cat && WOOD_KEYS.has(x.cat.type) ? 'Wood' : x.cat && ROD_KEYS.has(x.cat.type) ? 'Steel rod' : x.cat && x.cat.rope ? (x.cat.rope.family === 'A586' ? 'Structural strand' : 'Wire rope') : x.cat && SHAPE_TYPES.find(([k]) => k === x.cat.type) ? 'AISC ' + x.cat.type : SECTION_NAMES[x.type]} · ${uses(x.id)} used</span></div>`).join('') || '<p class="hint">No sections yet.</p>'}</div>
+  <div class="list">${m.sections.map(x => `<div class="item ${cur && x.id === cur.id ? 'on' : ''}" data-sec="${x.id}"><span>${esc(x.name)}</span><span class="meta">${x.cat && WOOD_KEYS.has(x.cat.type) ? 'Wood' : x.cat && ROD_KEYS.has(x.cat.type) ? 'Steel rod' : x.cat && x.cat.rope ? (x.cat.rope.family === 'A586' ? 'Structural strand' : x.cat.rope.family === 'A603' ? 'Wire rope' : 'Wire rope ' + x.cat.rope.family.replace('-', ' ')) : x.cat && SHAPE_TYPES.find(([k]) => k === x.cat.type) ? 'AISC ' + x.cat.type : SECTION_NAMES[x.type]} · ${uses(x.id)} used</span></div>`).join('') || '<p class="hint">No sections yet.</p>'}</div>
   ${cur ? `<div class="box"><div class="fields">
     <label for="sc-name">Name</label><input type="text" id="sc-name" value="${esc(cur.name)}"><span></span>
     <label for="sc-type">Shape</label>${shapeSelect(cur)}<span></span>
@@ -14592,7 +14669,7 @@ function sectionTable(sec) {
   const note = (sec.type === 'L2' ? '<p class="hint">A double angle bends about its horizontal axis (twice one angle); its I<sub>y</sub> depends on the gap s.</p>' : '') + (sec.type === 'L' ? '<p class="hint">An angle is bent about the axis parallel to its horizontal leg here, not its principal axis.</p>' : '')
     + (p.cat && sec.cat && WOOD_KEYS.has(sec.cat.type) ? `<p class="hint">${esc(sec.cat.us)}${sec.cat.type === 'LUM' || sec.cat.type === 'TIM' ? ` nominal is ${fsig(toU('dim', sec.dims.b))} x ${fsig(toU('dim', sec.dims.h))} ${unit('dim')} dressed (actual), the size analyzed` : ': its actual size, as analyzed'}. Give it a wood material (Materials tab) for its stiffness and weight.</p>` : '')
     + (p.cat && sec.cat && ROD_KEYS.has(sec.cat.type) ? '<p class="hint">A solid round steel bar, by its nominal diameter. Use it for a member that is a rod / cable (Tension only) with a steel material, and it gets the rod check: yielding and the threads (Design tab).</p>' : '')
-    + (p.cat && sec.cat && sec.cat.rope ? `<p class="hint">${sec.cat.rope.family === 'A586' ? 'ASTM A586 structural strand, Grade 1' : 'ASTM A603 structural wire rope'}, Class A coating: A is its metallic area; minimum breaking force ${fq('force', sec.cat.rope.mbf)} (${sec.cat.rope.tons} tons of 2000 lb), as Lexco Cable lists it. Its own E, ${fsig(toU('stress', sec.cat.rope.E))} ${unit('stress')} (prestretched), is used for the member in the analysis instead of its material's. Use it for a rod / cable (Tension only). It is not checked: compare its tension with the minimum breaking force, by the factor of safety your work calls for.</p>` : '')
+    + (p.cat && sec.cat && sec.cat.rope ? `<p class="hint">${ropeNote(sec.cat.rope)} Use it for a rod / cable (Tension only): the Design tab checks it by a factor of safety on its breaking force.</p><div class="fields"><label for="sr-cs" title="The permanent stretch the rope takes as it is first loaded, as a % of its length (Caltrans Falsework Manual 5-5.09C(2): ½ to 1% for new rope; the maker's value goes on the shop drawings). Blank: 0.5% for general purpose rope, 0 for prestretched structural strand and rope.">Construction stretch</label><input type="number" id="sr-cs" step="any" min="0" value="${sec.cat.rope.cs != null ? sec.cat.rope.cs : ''}" placeholder="${ropeCS({ ...sec.cat.rope, cs: null })}"><span class="unit">% of length</span></div>` : '')
     + (p.cat && !(sec.cat && (WOOD_KEYS.has(sec.cat.type) || ROD_KEYS.has(sec.cat.type) || sec.cat.rope)) ? `<p class="hint">From the ${esc((window.AISC_SHAPES && AISC_SHAPES.source) || 'AISC Shapes Database')}: A, I, S, Z and J as published (with the root fillets); the analysis uses this A and I<sub>x</sub>. ȳ and the drawing are from the plates.</p>` : '');
   return `<table class="res sec-props">${rows.map(([k, t, v]) => `<tr title="${esc(t)}"><th>${k}</th><td>${v}</td></tr>`).join('')}</table>${note}`;
 }
@@ -14601,7 +14678,7 @@ function sectionTable(sec) {
 // (its dimensions and its published properties), as in Ftool's table sections.
 const SHAPE_TYPES = [['W', 'W shapes'], ['M', 'M shapes'], ['S', 'S shapes'], ['HP', 'HP shapes'], ['C', 'C channels'], ['MC', 'MC channels'],
   ['WT', 'WT tees'], ['MT', 'MT tees'], ['ST', 'ST tees'], ['L', 'Angles (L)'], ['2L', 'Double angles (2L)'], ['HSS-rect', 'HSS rectangular'], ['HSS-round', 'HSS round'], ['PIPE', 'Pipe']];
-const SHAPE_KIND = { ROD: 'circle', 'ROPE-A586': 'generic', 'ROPE-A603': 'generic', LUM: 'rectangle', TIM: 'rectangle', GLU: 'rectangle', 'C-EU': 'rectangle', 'GL-EU': 'rectangle', W: 'I', M: 'I', S: 'I', HP: 'I', C: 'C', MC: 'C', WT: 'T', MT: 'T', ST: 'T', L: 'L', '2L': 'L2', 'HSS-rect': 'box', 'HSS-round': 'ring', PIPE: 'ring' };
+const SHAPE_KIND = { ROD: 'circle', 'ROPE-A586': 'generic', 'ROPE-A603': 'generic', 'ROPE-6x19-EIPS': 'generic', 'ROPE-6x19-IPS': 'generic', 'ROPE-6x37-EIPS': 'generic', 'ROPE-6x37-IPS': 'generic', LUM: 'rectangle', TIM: 'rectangle', GLU: 'rectangle', 'C-EU': 'rectangle', 'GL-EU': 'rectangle', W: 'I', M: 'I', S: 'I', HP: 'I', C: 'C', MC: 'C', WT: 'T', MT: 'T', ST: 'T', L: 'L', '2L': 'L2', 'HSS-rect': 'box', 'HSS-round': 'ring', PIPE: 'ring' };
 // Wood: dressed (actual) sizes of sawn lumber and timbers from their nominal sizes (the US rule: 2 to 4 in thick, 1/2 in
 // off the thickness and off widths to 6 in, 3/4 in off widths of 8 in and more; timbers 5 in and thicker, 1/2 in off
 // each), US glulam in 1-1/2 in lams, and common European sizes. Rows as AISC's: [US name, metric name, [b, h] mm,
@@ -14638,21 +14715,29 @@ function rodShapes() {
   const us = [['1/2', 0.5], ['5/8', 0.625], ['3/4', 0.75], ['7/8', 0.875], ['1', 1], ['1-1/8', 1.125], ['1-1/4', 1.25], ['1-3/8', 1.375], ['1-1/2', 1.5], ['1-3/4', 1.75], ['2', 2]];
   return (rodRows = { ROD: [...us.map(([n, d]) => row(`${n} in rod`, d * 25.4)), ...[12, 16, 20, 24, 27, 30, 36].map(d => row(`M${d} rod`, d))] });
 }
-// Structural strand and wire rope (ASTM A586, A603), by nominal diameter, from design.js's tables. Each is a generic
-// section: its metallic area, the I of a solid round bar of that area (a cable never bends, so it is not used) and
-// its diameter as h; with cat.rope { family, E (MPa), mbf (kN), tons, d }: its own E, which the analysis uses for the
-// member instead of its material's, and its minimum breaking force, for the check.
-const ROPE_TYPES = [['ROPE-A586', 'Structural strand (ASTM A586)'], ['ROPE-A603', 'Structural wire rope (ASTM A603)']];
+// Structural strand and wire rope (ASTM A586, A603) and general purpose wire rope (6x19 and 6x37 class IWRC, EIPS and
+// IPS), by nominal diameter, from design.js's tables. Each is a generic section: its metallic area, the I of a solid
+// round bar of that area (a cable never bends, so it is not used) and its diameter as h; with cat.rope { family, E
+// (MPa), mbf (kN), tons, d, wt (kN/m, general purpose rope) }: its own E and weight, which the analysis uses for the
+// member instead of its material's, and its minimum breaking force, to check its tension against.
+const ROPE_TYPES = [['ROPE-A586', 'Structural strand (ASTM A586)'], ['ROPE-A603', 'Structural wire rope (ASTM A603)'],
+  ['ROPE-6x19-EIPS', 'Wire rope 6x19 IWRC, EIPS'], ['ROPE-6x19-IPS', 'Wire rope 6x19 IWRC, IPS'], ['ROPE-6x37-EIPS', 'Wire rope 6x37 IWRC, EIPS'], ['ROPE-6x37-IPS', 'Wire rope 6x37 IWRC, IPS']];
 const ROPE_KEYS = new Set(ROPE_TYPES.map(([k]) => k));
 let ropeRows = null;
 function ropeShapes() {
   if (ropeRows) return ropeRows;
   const T = {};
-  for (const fam of ['A586', 'A603']) T['ROPE-' + fam] = Design.ROPES[fam].rows.map(r => {
+  for (const [key] of ROPE_TYPES) { const fam = key.slice(5); T[key] = Design.ROPES[fam].rows.map(r => {
     const x = Design.ropeRow(fam, r), I = x.A * x.A / (4 * Math.PI);
-    return [x.name, null, [x.d, x.A, I], x.A, I, null, null, I, null, null, { family: fam, E: x.E, mbf: x.mbf, tons: x.tons, d: x.d }];
-  });
+    return [x.name, null, [x.d, x.A, I], x.A, I, null, null, I, null, null, { family: fam, E: x.E, mbf: x.mbf, tons: x.tons, d: x.d, ...(x.wt > 0 ? { wt: x.wt } : {}) }];
+  }); }
   return (ropeRows = T);
+}
+// what a rope section is, in words: its specification and where its values come from (the start of its note)
+function ropeNote(rope) {
+  const d = Design.ROPES[rope.family], wt = rope.wt > 0 ? `, weight ${+(rope.wt / 0.0145939029).toFixed(2)} lb/ft` : '';
+  if (d && d.general) return `${rope.family.split('-')[0]} class general purpose wire rope, IWRC, bright, ${rope.family.split('-')[1]} (Federal Specification RR-W-410): minimum breaking force ${fq('force', rope.mbf)} (${+rope.tons.toFixed(3)} tons of 2000 lb)${wt}, as Lexco Cable lists it. A (0.472 d²) and E, ${fsig(toU('stress', rope.E))} ${unit('stress')}, are typical (Caltrans' example rope, Falsework Manual D-18): use the maker's. Its E and weight are used for the member in the analysis instead of its material's. It is not prestretched: its construction stretch (set below) is in the analysis as a lower E, all of it taken by 0.65 × its breaking force (Caltrans 5-5.09C(2)).`;
+  return `${rope.family === 'A586' ? 'ASTM A586 structural strand, Grade 1' : 'ASTM A603 structural wire rope'}, Class A coating: A is its metallic area; minimum breaking force ${fq('force', rope.mbf)} (${rope.tons} tons of 2000 lb), as Lexco Cable lists it. Its own E, ${fsig(toU('stress', rope.E))} ${unit('stress')} (prestretched), is used for the member in the analysis instead of its material's.`;
 }
 // the wire rope or strand section of a member, or null
 const ropeOf = (mb, m = st.model) => { const s = m.sections.find(x => x.id === mb.section); return s && s.cat && s.cat.rope ? s : null; };
@@ -15192,8 +15277,8 @@ const woodWet = (m = st.model) => !!(m.design && m.design.wet);
 // the check a member gets: steel (AISC 360) or wood (NDS), or why it gets none
 function memberCheckable(mb, m = st.model) {
   const mat = m.materials.find(x => x.id === mb.material), rs = ropeOf(mb, m);
-  // a wire rope or strand: no check (the factor on its breaking force depends on the work: building, falsework, rigging)
-  if (rs) return { why: ropeWhy(rs) };
+  // a wire rope or strand: its tension against its breaking force, by a factor of safety and its end connections
+  if (rs) return ropeCheckable(mb, rs, m);
   if (mat && mat.kind === 'wood') { const c = woodCheckable(mb, m); return c.why ? c : { ...c, wood: true }; }
   if (mat && mat.kind !== 'steel') return { why: `${mat.name} is ${mat.kind}: steel and wood members are checked` };
   return steelCheckable(mb, m);
@@ -15221,8 +15306,35 @@ function checkRuns(m = st.model, mat = 'steel') {
   for (const g of gen) runs.push({ key: g.terms.map(t => [t.case, t.factor]), name: g.name });
   return { runs, kind: 'load cases', nCases: m.cases.length, gen: gen.length, none };
 }
-// why a wire rope or strand is not checked, with its minimum breaking force to check its tension against
-const ropeWhy = sec => `${sec.name} is wire rope or strand, which TrussFrame does not check: compare its tension with its minimum breaking force, ${fq('force', sec.cat.rope.mbf)}, by the factor of safety and fitting efficiency the work calls for`;
+// Caltrans' preload and drape rules for a rope (5-5.09B): its preload (its pretension) at least 500 lb, and its drape
+// under that preload, A = w·X²/(8·P·cos θ) (w its weight per foot, X its horizontal span, θ its slope), within Table
+// 5-5 (3/8 in: 1 in, 1/2 in: 2 in, 5/8 in: 2-3/4 in; other sizes have no limit there). { preload (kN), short (under 500
+// lb), drape: { A (m), limit (m), ratio, w, X } | null, noLimit }
+function ropeCaltrans(mb, sec, m = st.model) {
+  const rope = sec.cat.rope, P = mb.pretension > 0 ? mb.pretension : 0, LB = 0.0044482216152605, out = { preload: P, short: P < 500 * LB - 1e-9 };
+  if (!(P > 0)) return out;
+  const { c, L } = memberFrame(mb), mat = m.materials.find(x => x.id === mb.material);
+  const w = rope.wt > 0 ? rope.wt : (mat && mat.gamma || 0) * sec.dims.A * 1e-6, X = Math.abs(c) * L, cosT = Math.abs(c);
+  const lim = Design.caltransDrapeLimit(rope.d / 25.4);
+  if (!(cosT > 1e-9) || !(w > 0)) return out;
+  const A = Design.caltransDrape(w, X, P, cosT);
+  out.drape = lim ? { A, limit: lim * 0.0254, ratio: A / (lim * 0.0254), w, X } : null;
+  if (!lim) out.noLimit = { A, w, X };
+  return out;
+}
+// A wire rope or strand used as a cable is checked by a factor of safety on its minimum breaking force, under service
+// loads (so with the steel code ASD, or Caltrans falsework). The factor depends on the work: Caltrans falsework takes 3
+// (Falsework Manual 5-5.06), the default there; elsewhere it is set in the Design tab (blank: not checked). Its end
+// connections (clips by default, 80%) take their efficiency from Caltrans' Table 5-2.
+function ropeCheckable(mb, sec, m = st.model) {
+  const mat = m.materials.find(x => x.id === mb.material), d = mb.design || {}, rope = sec.cat.rope;
+  if (!mb.tensionOnly) return { why: `${sec.name} is wire rope or strand: it is checked as a rod / cable (Tension only)` };
+  if (steelMethod(m) === 'lrfd') return { why: `${sec.name} is wire rope or strand, checked by a factor of safety on its breaking force under service loads: set Steel to ASD or Caltrans falsework (Design tab ▸ Codes) to check it` };
+  const fs = d.fs > 0 ? d.fs : falsework(m) ? 3 : null;
+  if (!fs) return { why: `${sec.name} is wire rope or strand: set its factor of safety on the breaking force in the Design tab to check it (it depends on the work; Caltrans falsework takes 3); its minimum breaking force is ${fq('force', rope.mbf)}` };
+  const endKey = Design.ROPE_ENDS[d.rend] ? d.rend : 'clips';
+  return { rope: true, mat, sec, fs, fsFrom: d.fs > 0 ? 'set' : 'caltrans', endKey, eff: Design.ropeEndEff(endKey, rope.d / 25.4) };
+}
 // The sway check, when the analysis is first-order (P-Delta and the direct analysis method off): how much further the
 // frame sways in a second-order analysis than in a first-order one, Δ2nd/Δ1st (AISC 360-22 Appendix 7: K = 1 is allowed
 // only to 1.1, and the effective length method only to 1.5; past that, the direct analysis method). It is the sway
@@ -15305,6 +15417,11 @@ function steelChecks() {
         if (!cur || res.ratio > cur.res.ratio) members.set(mb.id, { wood: true, res, run: run.name, types: time.types, cdSet: !!time.set, mat: c.mat, sec: c.sec, from: c.from, grade: c.grade, past: runsOnPast(mb, m), runIds: runsBy.get(mb.id).members.map(x => x.id), traffic });
         continue;
       }
+      if (c.rope) { // a wire rope or strand: its tension against its breaking force × its ends' efficiency / the factor of safety
+        res = Design.checkRopeMember(c.sec.cat.rope, sts, { fs: c.fs, eff: c.eff });
+        if (!cur || res.ratio > cur.res.ratio) members.set(mb.id, { rope: true, res, run: run.name, mat: c.mat, sec: c.sec, fsFrom: c.fsFrom, endKey: c.endKey });
+        continue;
+      }
       if (c.rod) { // a steel rod used as a cable: its tension, against yielding and the threads
         res = Design.checkRodMember(c.sec.dims, c.grade, sts, { method, ends: (mb.design || {}).ends });
         if (!cur || res.ratio > cur.res.ratio) members.set(mb.id, { rod: true, res, run: run.name, mat: c.mat, sec: c.sec, grade: c.grade });
@@ -15333,6 +15450,14 @@ function steelChecks() {
     }
   }
   if (heaviest && heaviest.g > 0) { const sw = swayRatio(heaviest.run.key, m, method, heaviest.r0); if (sw) sway = { ...sw, run: heaviest.run.name }; }
+  // Caltrans falsework: each checked rope's drape after preloading (Table 5-5) and its preload (at least 500 lb), 5-5.09B
+  if (fw) for (const mb of m.members) {
+    const e = members.get(mb.id);
+    if (!e || !e.rope || !e.res) continue;
+    const res = { ...e.res, ...ropeCaltrans(mb, e.sec, m) };
+    if (res.drape && res.drape.ratio > res.ratio) Object.assign(res, { ratio: res.drape.ratio, governs: 'drape' });
+    members.set(mb.id, { ...e, res });
+  }
   // a cap or sill's bearing joins its own result (the larger governs)
   for (const [id, b] of bear) {
     const e = members.get(id);
@@ -15507,6 +15632,7 @@ function governsWords(res) {
     if (w.pr < 0.02) return `bending: ${seg.ct && seg.ct[sg] && seg.ct[sg].M <= seg.ct[sg].aisc ? 'Caltrans allowable stress (48-2.02B(3)(c))' : seg.fl[sg].governs}`;
     return `${w.tension ? 'tension' : 'compression'} and bending (${w.eq})`;
   }
+  if (res.rope) return res.governs === 'drape' ? 'drape after preloading (Caltrans Table 5-5)' : !(res.worst.N > 0) ? 'slack under every load: no force' : `tension (breaking force × ${Math.round(res.eff * 100)}% / ${res.fs})`;
   if (res.rod) return !(res.worst.N > 0) ? 'slack under every load: no force' : res.governs === 'threads' ? 'tension: the threads (J3)' : 'tension: yielding (D2)';
   if (res.product) { // wood
     const w = res.worst.combined;
@@ -15551,7 +15677,7 @@ function steelReadout(mb) {
   const c = steelChecks().members.get(mb.id);
   if (!c) return '';
   if (c.why) return `Member ${mb.id}: not checked (${c.why})`;
-  const w = c.res.rod ? c.res.worst : c.res.governs === 'shear' ? c.res.worst.shear : c.res.governs === 'axial' ? c.res.worst.axial : c.res.worst.combined, dfl = c.res.governs === 'deflection';
+  const w = c.res.rod || c.res.rope ? c.res.worst : c.res.governs === 'shear' ? c.res.worst.shear : c.res.governs === 'axial' ? c.res.worst.axial : c.res.worst.combined, dfl = c.res.governs === 'deflection';
   return `Member ${mb.id} · ${c.sec.name}\nratio ${c.res.ratio.toFixed(2)}: ${governsWords(c.res)}\n${dfl ? (c.res.defl[c.res.defl.which].case || 'dead load') : c.run}\n${dfl ? `${fq('disp', c.res.defl[c.res.defl.which].d)}, ${fLen(c.res.defl[c.res.defl.which].t)} from node ${c.res.defl.from}` : `at ${fLen(w.x)} from node ${mb.i}`}\nclick it for its lengths and the working`;
 }
 // The Design tab: design checks, the steel check (AISC 360-22) now, and wood and others to come. With members
@@ -15734,10 +15860,42 @@ function rodWorking(mb, sc) {
 }
 // the box in the Design tab for the selected wire ropes and strands: not checked, and what to check them against
 function ropeBox(mbs) {
-  const secs = [...new Set(mbs.map(x => ropeOf(x)))];
-  return `<div class="box"><h3>Wire rope or strand</h3>
-    <p class="hint">Not checked: the factor of safety on a wire rope's breaking force depends on the work (a building, falsework, rigging), so compare each cable's tension (Results) with its minimum breaking force, by the factor and fitting efficiency your rules give. ${secs.map(sec => `${esc(sec.name)}: minimum breaking force ${fq('force', sec.cat.rope.mbf)} (${sec.cat.rope.tons} t).`).join(' ')}</p>
+  const mb = mbs[0], multi = mbs.length > 1, d = mb.design || {}, sec = ropeOf(mb), fw = falsework();
+  const same = k => mbs.every(x => (((x.design || {})[k]) ?? null) === (d[k] ?? null));
+  const ends = Object.entries(Design.ROPE_ENDS).map(([k, [words, e]]) => `<option value="${k}" ${same('rend') && (d.rend || 'clips') === k ? 'selected' : ''}>${esc(words)}${typeof e === 'number' ? ` (${Math.round(e * 100)}%)` : ' (by size)'}</option>`).join('');
+  const chk = !multi && ropeCheckable(mb, sec), ask = !multi && !st.checkCache && st.model.members.length >= BACKGROUND_FROM;
+  const c = !multi && !ask && chk && !chk.why && steelChecks().members.get(mb.id);
+  return `<div class="box"><h3>Wire rope check</h3>
+    <div class="fields">
+      <label for="md-fs" title="Factor of safety on the minimum breaking force. Caltrans falsework: 3 (Falsework Manual 5-5.06), the default there; elsewhere set it for the work (blank: not checked).">Factor of safety</label><input type="number" id="md-fs" step="any" min="0" value="${same('fs') && d.fs > 0 ? d.fs : ''}" placeholder="${fw ? '3 (Caltrans)' : 'set it'}"><span></span>
+      <label for="md-rend" title="The rope's end connections, and their efficiency as a fraction of its strength (Caltrans Falsework Manual Table 5-2)">Ends</label><select id="md-rend">${same('rend') ? '' : '<option value="" selected>(differ)</option>'}${ends}</select><span></span>
+    </div>
+    <p class="hint">${multi ? 'These are set for every selected rope.' : `${esc(sec.name)}: minimum breaking force ${fq('force', sec.cat.rope.mbf)}.`} Allowable tension = minimum breaking force × end efficiency / factor of safety, under service loads (ASD).${fw ? ' Caltrans falsework also checks its drape after preloading (Table 5-5) and its preload, at least 500 lb: set that as the cable’s pretension in Properties.' : ''}</p>
+    ${chk && chk.why ? `<p class="hint" style="color:var(--danger)">Not checked: ${esc(chk.why)}.</p>` : ''}
+    ${ask ? '<div class="row"><span class="hint" style="flex:1">On a model this large the ratio is worked out when asked.</span><button class="btn small" data-act="steel-run">Check now</button></div>' : ''}
+    ${c && c.res ? `<div class="row"><span>Ratio ${ratioHTML(c.res.ratio)}</span><span class="hint">${esc(governsWords(c.res))} · ${esc(c.run)}</span><button class="btn small" data-act="steel-open" data-id="${mb.id}">Working…</button></div>` : ''}
   </div>`;
+}
+// the working for one wire rope or strand: its breaking force, the allowable tension, the ratio; Caltrans' drape and preload
+function ropeWorking(mb, sc) {
+  const c = sc.members.get(mb.id);
+  if (!mb || !c || !c.res) return '';
+  const r = c.res, rope = c.sec.cat.rope, F = v => fq('force', v), lb = v => `${Math.round(v / 0.0044482216152605).toLocaleString('en-US')} lb`, inch = v => `${(v / 0.0254).toFixed(2)} in`;
+  const endWords = (Design.ROPE_ENDS[c.endKey] || Design.ROPE_ENDS.clips)[0], E = ropeE(rope, c.sec.dims.A), cs = ropeCS(rope), dr = r.drape || r.noLimit;
+  return `<h3>Member ${mb.id}: ${esc(c.sec.name)}</h3>
+  <p class="note">Ratio <b class="${ratioClass(r.ratio)}">${r.ratio.toFixed(3)}</b> — ${esc(governsWords(r))}${r.governs === 'drape' ? '' : `, under ${esc(c.run)}`}.${r.worst.N > 0 ? '' : ' It is slack under every load checked, so it carries nothing.'}
+    ${r.short ? `<span class="warn">Its preload is ${r.preload > 0 ? lb(r.preload) : 'not set'}: Caltrans asks for at least 500 lb (5-5.09B). Set it as the cable’s pretension in Properties.</span>` : ''}</p>
+  <div class="eqs">
+    Minimum breaking force = ${F(r.mbf)} (${+rope.tons.toFixed(3)} tons of 2000 lb)<br>
+    Ends: ${esc(endWords)}, efficiency ${Math.round(r.eff * 100)}% <span class="hint">(Caltrans Falsework Manual Table 5-2)</span>; factor of safety ${r.fs}${c.fsFrom === 'caltrans' ? ' <span class="hint">(Caltrans falsework, 5-5.06: 3 on the minimum breaking force)</span>' : ''}<br>
+    Allowable tension = ${F(r.mbf)} × ${r.eff.toFixed(2)} / ${r.fs} = <b>${F(r.cap)}</b> (${lb(r.cap)})
+  </div>
+  <h3>Under ${esc(c.run)}</h3>
+  <div class="eqs">Tension T = ${F(r.worst.N)} → T / allowable = <b>${(r.worst.N / r.cap).toFixed(3)}</b></div>
+  ${dr ? `<h3>Drape after preloading (Caltrans 5-5.09B)</h3>
+  <div class="eqs">A = w·X² / (8·P·cos θ) with w = ${fq('dist', dr.w)} (its weight), X = ${fLen(dr.X)} (its horizontal span) and P = ${lb(r.preload)} (its preload): A = ${inch(dr.A)}${r.drape ? `, against ${inch(r.drape.limit)} (Table 5-5) → <b>${r.drape.ratio.toFixed(3)}</b>` : ': Table 5-5 gives no limit for this size (only 3/8, 1/2 and 5/8 in)'}</div>` : ''}
+  <h3>Stretch in the analysis</h3>
+  <div class="eqs">E = ${fsig(toU('stress', rope.E))} ${unit('stress')}${cs > 0 ? `, with a construction stretch of ${cs}% of its length, all of it by 0.65 × its breaking force (Caltrans 5-5.09C(2)): E used = 1 / (1/E + CS·A / (0.65·MBF)) = <b>${fsig(toU('stress', E))} ${unit('stress')}</b>` : ' (prestretched: no construction stretch)'}</div>`;
 }
 // what the rod check covers, under the working
 const rodCovers = sc => `<h3>What the rod check covers</h3>
@@ -15767,7 +15925,7 @@ function drawSteelDialog() {
     ${rows.map(({ mb, c }) => c.res
       ? `<tr class="pick${mb.id === st.checkPick ? ' on' : ''}" data-pick="${mb.id}"><td class="l">${mb.id}</td><td class="l">${esc(c.sec.name)}</td><td class="r">${fLen(memberFrame(mb).L)}</td><td class="l">${ratioHTML(c.res.ratio)}</td><td class="l">${esc(governsWords(c.res))}</td><td class="l">${esc(c.run)}</td></tr>`
       : `<tr><td class="l">${mb.id}</td><td class="l" colspan="5"><span class="hint">not checked: ${esc(c.why)}</span></td></tr>`).join('')}</table>
-    ${st.checkPick != null ? (c => (c.wood ? woodWorking : c.rod ? rodWorking : c.pipe ? pipeWorking : c.shape ? shapeWorking : steelWorking))(sc.members.get(st.checkPick) || {})(memberById(st.checkPick), sc) : ''}
+    ${st.checkPick != null ? (c => (c.wood ? woodWorking : c.rod ? rodWorking : c.rope ? ropeWorking : c.pipe ? pipeWorking : c.shape ? shapeWorking : steelWorking))(sc.members.get(st.checkPick) || {})(memberById(st.checkPick), sc) : ''}
     ${[...sc.members.values()].some(c => c.wood && c.res) ? woodCovers(sc) : ''}
     ${[...sc.members.values()].some(c => c.rod && c.res) ? rodCovers(sc) : ''}
     ${(() => { const cs = [...sc.members.values()].filter(c => c.res); return cs.some(c => !c.wood && !c.rod) || !cs.length; })() ? `<h3>What the steel check covers</h3>
@@ -16372,6 +16530,7 @@ function onLibraryChange(t, v, f) {
     else if (id === 'mt-alpha') mat.alpha = fromU('alpha', f);
     else if (id.startsWith('mt-')) mat[id.slice(3)] = f;
     else if (id === 'sc-name') sec.name = v;
+    else if (id === 'sr-cs') { if (!(sec.cat && sec.cat.rope)) return; if (t.value.trim() === '' || !(f >= 0)) delete sec.cat.rope.cs; else sec.cat.rope.cs = f; } // a rope's construction stretch, %
     else if (id === 'sc-weak') { if (v) sec.weak = true; else delete sec.weak; } // (turned 90°: bent about its weak axis)
     else if (id === 'sc-type' && v.startsWith('tbl:')) { const type = v.slice(4); useShape(sec, type, nearestShape(sec, type)); } // a table type: its shape nearest the section's depth
     else if (id === 'sc-type') { // the values that carry over keep, the others start from SECTION_START; a shape they do not make starts afresh
