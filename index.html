@@ -34,8 +34,8 @@
   --muted: #5d6b72;
   --accent: #1f5fbf;       /* the controls: active tool, buttons, tabs */
   --accent-soft: #e3ecfa;
-  --select: #b0179f;       /* in the drawing: the selection, the cursor's previews and snaps, the probe */
-  --select-soft: #f8e3f5;
+  --select: #0796c6;       /* in the drawing: the selection, the cursor's previews and snaps, the probe */
+  --select-soft: #ddf3fa;
   --load: #b35600;         /* applied loads (orange, apart from compression's red) */
   --support: #2f7a4f;      /* supports and reactions */
   --tension: #1f5fbf;      /* blue: tension, +, sagging, an envelope's max */
@@ -51,13 +51,13 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     --sheet: #161c20; --grid: #222b30; --panel: #1d2429; --line: #313b41; --ink: #e4ebee; --muted: #93a1a8;
-    --accent: #6ea2f0; --accent-soft: #233552; --select: #ea80fc; --select-soft: #45264a; --load: #f29b45; --support: #5cc189; --tension: #6ea2f0;
+    --accent: #6ea2f0; --accent-soft: #233552; --select: #3fd6f2; --select-soft: #123c47; --load: #f29b45; --support: #5cc189; --tension: #6ea2f0;
     --compression: #f0786a; --diagram: #b394f0; --shear: #d9c24a; --axial: #4cc3bd; --danger: #f0786a; --ok: #5cc189; --near: #e6b450; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --sheet: #161c20; --grid: #222b30; --panel: #1d2429; --line: #313b41; --ink: #e4ebee; --muted: #93a1a8;
-  --accent: #6ea2f0; --accent-soft: #233552; --select: #ea80fc; --select-soft: #45264a; --load: #f29b45; --support: #5cc189; --tension: #6ea2f0;
+  --accent: #6ea2f0; --accent-soft: #233552; --select: #3fd6f2; --select-soft: #123c47; --load: #f29b45; --support: #5cc189; --tension: #6ea2f0;
   --compression: #f0786a; --diagram: #b394f0; --shear: #d9c24a; --axial: #4cc3bd; --danger: #f0786a; --ok: #5cc189; --near: #e6b450; color-scheme: dark;
 }
 /* black on white: every line and label in the drawing is black; only the selection stays blue */
@@ -600,7 +600,7 @@ table.mx caption { caption-side: top; text-align: left; font-family: var(--font-
 #report { display: none; }
 #report {
   --sheet: #ffffff; --grid: #e6eae9; --panel: #ffffff; --line: #c9d1cf; --ink: #1c262d; --muted: #5d6b72; --accent: #1f5fbf; --accent-soft: #e3ecfa;
-  --select: #b0179f; --select-soft: #f8e3f5;
+  --select: #0796c6; --select-soft: #ddf3fa;
   --load: #b35600; --support: #2f7a4f; --tension: #1f5fbf; --compression: #c0392b; --diagram: #6a3fb5; --shear: #7f6f00; --axial: #0e8784; --danger: #c0392b;
   color: var(--ink); background: #fff; font-family: var(--font-ui); font-size: 10.5pt; line-height: 1.4;
 }
@@ -9998,7 +9998,7 @@ function render(cursorOnly = false) {
     const cable = !!mb.tensionOnly;
     const slack = cable && !!R && Array.isArray(R.slack) && R.slack.includes(mb.id) && (custom ? ['N', 'V', 'M', 'deformed'].some(has) : showResults && view !== 'influence' && view !== 'check');
     if (del) glow('line', { x1: ax, y1: ay, x2: bx, y2: by, stroke: C.del, 'stroke-width': 12, 'stroke-linecap': 'round' });
-    g.appendChild(el('line', { x1: ax, y1: ay, x2: bx, y2: by, stroke: del ? C.del : sel ? C.accent : C.ink, 'stroke-width': cable ? (del || sel ? 3 : 1.5) : del || sel ? 4 : 2.4, 'stroke-linecap': 'round', opacity: faded && !del ? 0.35 : 1, ...(slack ? { 'stroke-dasharray': '6 4' } : {}) }));
+    g.appendChild(el('line', { x1: ax, y1: ay, x2: bx, y2: by, stroke: del ? C.del : sel ? C.accent : C.ink, 'stroke-width': cable ? (del || sel ? 3 : 1.5) : del || sel ? 4 : 2.4, 'stroke-linecap': 'round', opacity: faded && !del && !sel ? 0.35 : 1, ...(slack ? { 'stroke-dasharray': '6 4' } : {}) }));
     const len = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / len, uy = (by - ay) / len;
     if (slack && len > 46) g.appendChild(el('text', { x: ax + (bx - ax) * 0.3 - uy * 10, y: ay + (by - ay) * 0.3 + ux * 10 + 4, 'text-anchor': 'middle', class: 'lbl-id' }, 'slack'));
     // a pretensioned cable, on the model: its pretension, on the other side from where "slack" goes
@@ -12701,23 +12701,20 @@ function drawInfluence(g, C) {
   for (const [mid, pts] of res.lines) {
     const mb = memberById(mid); if (!mb) continue;
     const { a, c, s } = memberFrame(mb), [nx, ny] = inflNormal(mb);
-    // (as the diagrams: [x, y, base x, base y] for each point, split where it crosses zero, blue + and red -)
-    const P = pts.map(p => { const [bx, by] = toScreen(a.x + c * p.x, a.y + s * p.x); return [bx + nx * p.v * scale, by + ny * p.v * scale, bx, by]; });
-    for (const run of signRuns(P, pts.map(p => p.v), peak * 1e-6)) {
-      let d = `M${run.pts[0][2]} ${run.pts[0][3]}`;
-      for (const p of run.pts) d += `L${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
-      d += `L${run.pts[run.pts.length - 1][2]} ${run.pts[run.pts.length - 1][3]}Z`;
-      const col = run.v > 0 ? C.t : C.c;
-      g.appendChild(el('path', { d, fill: col, 'fill-opacity': 0.14, stroke: col, 'stroke-width': 1.6, 'stroke-linejoin': 'round', 'pointer-events': 'none' }));
-    }
+    // (in violet, the influence line's own color, whatever the sign: it is not a diagram of the loads on the frame)
+    const P = pts.map(p => { const [bx, by] = toScreen(a.x + c * p.x, a.y + s * p.x); return [bx, by, bx + nx * p.v * scale, by + ny * p.v * scale]; });
+    let d = `M${P[0][0]} ${P[0][1]}`;
+    for (const p of P) d += `L${p[2].toFixed(1)} ${p[3].toFixed(1)}`;
+    d += `L${P[P.length - 1][0]} ${P[P.length - 1][1]}Z`;
+    g.appendChild(el('path', { d, fill: C.diag, 'fill-opacity': 0.14, stroke: C.diag, 'stroke-width': 1.6, 'stroke-linejoin': 'round', 'pointer-events': 'none' }));
   }
   // largest positive and negative ordinate
   const mark = (e, below) => {
     if (!Number.isFinite(e.v) || Math.abs(e.v) < 1e-9) return;
     const mb = memberById(e.mb), { a, c, s } = memberFrame(mb), [nx, ny] = inflNormal(mb), [bx, by] = toScreen(a.x + c * e.x, a.y + s * e.x);
     const tx = bx + nx * e.v * scale, ty = by + ny * e.v * scale;
-    g.appendChild(el('circle', { cx: tx, cy: ty, r: 3, fill: e.v > 0 ? C.t : C.c }));
-    g.appendChild(el('text', { x: tx + 5, y: ty + (below ? 14 : -6), class: e.v > 0 ? 'lbl-t' : 'lbl-c', style: 'font-weight:600' }, inflFmt(t, e.v)));
+    g.appendChild(el('circle', { cx: tx, cy: ty, r: 3, fill: C.diag }));
+    g.appendChild(el('text', { x: tx + 5, y: ty + (below ? 14 : -6), class: 'lbl-diag', style: 'font-weight:600' }, inflFmt(t, e.v)));
   };
   mark(res.max, false); if (res.min.v < 0 && (res.min.mb !== res.max.mb || Math.abs(res.min.x - res.max.x) > 1e-9)) mark(res.min, true);
   drawTrain(g, C, scale); // the load train at its governing position, when it is switched on
@@ -12725,13 +12722,13 @@ function drawInfluence(g, C) {
   if (t.kind === 'reaction') {
     const n = nodeById(t.node); if (!n) return;
     const [sx, sy] = toScreen(n.x, n.y);
-    g.appendChild(el('circle', { cx: sx, cy: sy, r: 9, fill: 'none', stroke: C.accent, 'stroke-width': 2.2 }));
-    g.appendChild(el('text', { x: sx + 12, y: sy + 26, class: 'lbl-sel', style: 'font-weight:600' }, `IL ${INFL_Q[t.q]}, node ${t.node}`));
+    g.appendChild(el('circle', { cx: sx, cy: sy, r: 9, fill: 'none', stroke: C.diag, 'stroke-width': 2.2 }));
+    g.appendChild(el('text', { x: sx + 12, y: sy + 26, class: 'lbl-diag', style: 'font-weight:600' }, `IL ${INFL_Q[t.q]}, node ${t.node}`));
   } else {
     const mb = memberById(t.member); if (!mb) return;
     const { a, c, s } = memberFrame(mb), [sx, sy] = toScreen(a.x + c * t.x, a.y + s * t.x), [nx, ny] = inflNormal(mb);
-    g.appendChild(el('line', { x1: sx - nx * 12, y1: sy - ny * 12, x2: sx + nx * 12, y2: sy + ny * 12, stroke: C.accent, 'stroke-width': 2.4 }));
-    g.appendChild(el('text', { x: sx + 6, y: sy - ny * 14 + (ny > 0 ? 10 : 18), class: 'lbl-sel', style: 'font-weight:600' }, `IL ${t.q}`));
+    g.appendChild(el('line', { x1: sx - nx * 12, y1: sy - ny * 12, x2: sx + nx * 12, y2: sy + ny * 12, stroke: C.diag, 'stroke-width': 2.4 }));
+    g.appendChild(el('text', { x: sx + 6, y: sy - ny * 14 + (ny > 0 ? 10 : 18), class: 'lbl-diag', style: 'font-weight:600' }, `IL ${t.q}`));
   }
 }
 // click in the Influence view: a support gives a reaction line, a point on a member a section line
@@ -12764,18 +12761,18 @@ const sameInfl = (a, b) => (!a || !b ? !a && !b : a.kind === b.kind && a.q === b
 function drawInflHover(g, C) {
   const t = st.inflHover;
   if (!t || !st.mouse || st.drag || st.view !== 'influence' || sameInfl(t, st.infl)) return;
-  const ghost = { stroke: C.accent, 'stroke-dasharray': '4 3', opacity: 0.75, 'pointer-events': 'none' };
+  const ghost = { stroke: C.diag, 'stroke-dasharray': '4 3', opacity: 0.75, 'pointer-events': 'none' };
   if (t.kind === 'reaction') {
     const n = nodeById(t.node); if (!n) return;
     const [sx, sy] = toScreen(n.x, n.y);
     g.appendChild(el('circle', { cx: sx, cy: sy, r: 9, fill: 'none', 'stroke-width': 2.2, ...ghost }));
-    g.appendChild(el('text', { x: sx, y: sy - 16, 'text-anchor': 'middle', class: 'lbl-sel', opacity: 0.75 }, `IL ${INFL_Q[t.q]}, node ${t.node}`));
+    g.appendChild(el('text', { x: sx, y: sy - 16, 'text-anchor': 'middle', class: 'lbl-diag', opacity: 0.75 }, `IL ${INFL_Q[t.q]}, node ${t.node}`));
   } else {
     const mb = memberById(t.member); if (!mb) return;
     const { a, c, s } = memberFrame(mb), [sx, sy] = toScreen(a.x + c * t.x, a.y + s * t.x), [nx, ny] = inflNormal(mb);
     g.appendChild(el('line', { x1: sx - nx * 14, y1: sy - ny * 14, x2: sx + nx * 14, y2: sy + ny * 14, 'stroke-width': 2.4, ...ghost }));
-    g.appendChild(el('circle', { cx: sx, cy: sy, r: 3, fill: C.accent, opacity: 0.75, 'pointer-events': 'none' }));
-    g.appendChild(el('text', { x: sx, y: sy - 20, 'text-anchor': 'middle', class: 'lbl-sel', opacity: 0.75 }, `IL ${t.q} · ${fLen(t.x)} from node ${mb.i}`));
+    g.appendChild(el('circle', { cx: sx, cy: sy, r: 3, fill: C.diag, opacity: 0.75, 'pointer-events': 'none' }));
+    g.appendChild(el('text', { x: sx, y: sy - 20, 'text-anchor': 'middle', class: 'lbl-diag', opacity: 0.75 }, `IL ${t.q} · ${fLen(t.x)} from node ${mb.i}`));
   }
 }
 // put the section for a section line at the point of a member under the cursor
@@ -14171,7 +14168,7 @@ function panelProps() {
       Add an angle with Tab or &lt; (12.5&lt;30, counterclockwise from horizontal; Tab switches back and forth between the length and the angle) or a slope (12.5&lt;4:12, the way the cursor points), or type Δx, Δy (12, 4). A direction on its own (&lt;30 or 4:12) and Enter locks it: click along it, or type a length.</p>
       <p class="hint"><b>Dimension:</b> pick the dimension tool (D), click two points, then click where the line goes. Press H, V or A while placing it for a horizontal, vertical or aligned dimension. Dimensions on nodes follow them when they move.</p>
       <p class="hint"><b>Edit:</b> select a node or member (S) to set supports, hinges, material, section and loads here. Shift-click selects several at once.
-      With the box select tool (W), drag on empty space: left to right (blue) picks items fully inside, right to left (green) also picks items it touches.</p>
+      With the box select tool (W), drag on empty space: left to right (cyan) picks items fully inside, right to left (green) also picks items it touches.</p>
       <p class="hint"><b>Results:</b> the analysis runs live. Switch the view at the top to Deformed, N, V, M or Reactions and hover a member for values.</p>
       <p class="hint"><b>Files:</b> Open reads Ftool .ftl files and TrussFrame projects. Export .ftl writes a file Ftool opens.</p>
       ${st.model.title ? `<p class="hint">Loaded: <b>${esc(st.model.title)}</b></p>` : ''}
