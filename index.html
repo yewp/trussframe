@@ -867,11 +867,11 @@ html, body { margin: 0; }
       <!-- tool groups: the bar shows the group's last-used tool; clicking it also opens the whole group beside it -->
       <div class="tgroup" data-group="Supports">
       <button class="tool cur" data-tool="pin" title="Pin support. Click a node, a member (adds a node there) or empty space (adds a new node). Its angle is set in the bar above the drawing while it is in use">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="6" r="1.8" fill="currentColor"/><path d="M12 6L6 16H18Z"/><path d="M3 19H21M6 19l-2 3M10 19l-2 3M14 19l-2 3M18 19l-2 3" stroke-width="1.3"/></svg></button>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="7" r="1.8" fill="currentColor"/><path d="M12 7L6 17H18Z"/><path d="M3 17H21M6 17l-2 3.5M10 17l-2 3.5M14 17l-2 3.5M18 17l-2 3.5" stroke-width="1.3"/></svg></button>
       <button class="tool" data-tool="fixsup" title="Fixed support. Click a node, a member (adds a node there) or empty space (adds a new node). Its angle is set in the bar above the drawing while it is in use">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 4V14"/><path d="M4 14H20" stroke-width="2.2"/><path d="M6 14l-3 5M10 14l-3 5M14 14l-3 5M18 14l-3 5" stroke-width="1.3"/></svg></button>
       <button class="tool" data-tool="roller" title="Roller support. Click a node, a member (adds a node there) or empty space (adds a new node). Its angle is set in the bar above the drawing while it is in use">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="5" r="1.8" fill="currentColor"/><path d="M12 5L6 14H18Z"/><circle cx="8.5" cy="17" r="1.8"/><circle cx="15.5" cy="17" r="1.8"/><path d="M3 21H21" stroke-width="1.3"/></svg></button>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="4" r="1.8" fill="currentColor"/><path d="M12 4L6.5 12.5H17.5Z"/><circle cx="9" cy="14.4" r="1.8" stroke-width="1.3"/><circle cx="15" cy="14.4" r="1.8" stroke-width="1.3"/><path d="M3 16.5H21M6 16.5l-2 3.5M10 16.5l-2 3.5M14 16.5l-2 3.5M18 16.5l-2 3.5" stroke-width="1.3"/></svg></button>
       </div>
       <hr>
       <div class="tgroup" data-group="Loads">
@@ -4583,8 +4583,8 @@ if (IS_NODE && require.main === module) {
       if (a && b) line('MEMBERS', 7, a.x * f, a.y * f, b.x * f, b.y * f);
     }
     for (const n of model.nodes) { put(0, 'POINT'); put(8, 'NODES'); put(62, 8); put(10, n.x * f); put(20, n.y * f); put(30, 0); }
-    // supports: a triangle under the node (pin), with a base line (roller), or a bar with hatching (fixed), turned
-    // with the support's angle
+    // supports: a triangle under the node (pin), on two wheels and a base line (roller), or a bar with hatching
+    // (fixed), turned with the support's angle
     for (const n of model.nodes) {
       const sp = n.support || {};
       if (sp.x === 'free' && sp.y === 'free' && sp.r === 'free') continue;
@@ -4595,7 +4595,10 @@ if (IS_NODE && require.main === module) {
         for (let k = -1; k <= 1; k++) seg([k * s * 0.8, 0], [k * s * 0.8 - s * 0.4, -s * 0.5]);
       } else {
         seg([0, 0], [-s * 0.6, -s]); seg([-s * 0.6, -s], [s * 0.6, -s]); seg([s * 0.6, -s], [0, 0]);
-        if (sp.x === 'free' || sp.y === 'free') seg([-s * 0.8, -s * 1.35], [s * 0.8, -s * 1.35]); // a roller's base
+        if (sp.x === 'free' || sp.y === 'free') { // a roller: its wheels and its base
+          for (const k of [-1, 1]) { const [cx, cy] = P(k * s * 0.3, -s * 1.15); put(0, 'CIRCLE'); put(8, 'SUPPORTS'); put(62, 3); put(10, cx); put(20, cy); put(30, 0); put(40, s * 0.15); }
+          seg([-s * 0.8, -s * 1.3], [s * 0.8, -s * 1.3]);
+        }
       }
     }
     // hinges: a small circle on the member, next to the node
@@ -11059,8 +11062,11 @@ function drawSupport(g, n, C) {
   } else if (rigid('y') || rigid('x')) {
     const rot = rigid('x') && !rigid('y') ? 90 : 0;
     const r = el('g', { transform: `rotate(${rot})` });
+    // a roller: the triangle on two wheels, on hatched ground (as the beam solver and the tool's icon draw it)
     r.appendChild(el('path', { d: 'M0 0L-9 13H9Z' }));
-    r.appendChild(el('path', { d: 'M-13 17H13' }));
+    r.appendChild(el('circle', { cx: -4.5, cy: 15.5, r: 2.5 }));
+    r.appendChild(el('circle', { cx: 4.5, cy: 15.5, r: 2.5 }));
+    r.appendChild(el('path', { d: 'M-13 18H13' + [-10, -4, 2, 8].map(x => `M${x} 18l-4 6`).join('') }));
     grp.appendChild(r);
   }
   if (rigid('r') && !(rigid('x') && rigid('y'))) grp.appendChild(el('rect', { x: -6, y: -6, width: 12, height: 12 }));
