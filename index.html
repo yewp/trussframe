@@ -34,8 +34,8 @@
   --muted: #5d6b72;
   --accent: #1f5fbf;       /* the controls: active tool, buttons, tabs */
   --accent-soft: #e3ecfa;
-  --select: #0796c6;       /* in the drawing: the selection, the cursor's previews and snaps, the probe */
-  --select-soft: #ddf3fa;
+  --select: #1f5fbf;       /* in the drawing: the selection, the cursor's previews and snaps, the probe (the controls' blue) */
+  --select-soft: #e3ecfa;
   --load: #b35600;         /* applied loads (orange, apart from compression's red) */
   --support: #2f7a4f;      /* supports and reactions */
   --tension: #1f5fbf;      /* blue: tension, +, sagging, an envelope's max */
@@ -51,13 +51,13 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     --sheet: #161c20; --grid: #222b30; --panel: #1d2429; --line: #313b41; --ink: #e4ebee; --muted: #93a1a8;
-    --accent: #6ea2f0; --accent-soft: #233552; --select: #3fd6f2; --select-soft: #123c47; --load: #f29b45; --support: #5cc189; --tension: #6ea2f0;
+    --accent: #6ea2f0; --accent-soft: #233552; --select: #6ea2f0; --select-soft: #233552; --load: #f29b45; --support: #5cc189; --tension: #6ea2f0;
     --compression: #f0786a; --diagram: #b394f0; --shear: #d9c24a; --axial: #4cc3bd; --danger: #f0786a; --ok: #5cc189; --near: #e6b450; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --sheet: #161c20; --grid: #222b30; --panel: #1d2429; --line: #313b41; --ink: #e4ebee; --muted: #93a1a8;
-  --accent: #6ea2f0; --accent-soft: #233552; --select: #3fd6f2; --select-soft: #123c47; --load: #f29b45; --support: #5cc189; --tension: #6ea2f0;
+  --accent: #6ea2f0; --accent-soft: #233552; --select: #6ea2f0; --select-soft: #233552; --load: #f29b45; --support: #5cc189; --tension: #6ea2f0;
   --compression: #f0786a; --diagram: #b394f0; --shear: #d9c24a; --axial: #4cc3bd; --danger: #f0786a; --ok: #5cc189; --near: #e6b450; color-scheme: dark;
 }
 /* black on white: every line and label in the drawing is black; only the selection stays blue */
@@ -600,7 +600,7 @@ table.mx caption { caption-side: top; text-align: left; font-family: var(--font-
 #report { display: none; }
 #report {
   --sheet: #ffffff; --grid: #e6eae9; --panel: #ffffff; --line: #c9d1cf; --ink: #1c262d; --muted: #5d6b72; --accent: #1f5fbf; --accent-soft: #e3ecfa;
-  --select: #0796c6; --select-soft: #ddf3fa;
+  --select: #1f5fbf; --select-soft: #e3ecfa;
   --load: #b35600; --support: #2f7a4f; --tension: #1f5fbf; --compression: #c0392b; --diagram: #6a3fb5; --shear: #7f6f00; --axial: #0e8784; --danger: #c0392b;
   color: var(--ink); background: #fff; font-family: var(--font-ui); font-size: 10.5pt; line-height: 1.4;
 }
@@ -9888,7 +9888,7 @@ function render(cursorOnly = false) {
   forgetViewSize(); // measured once here, then remembered for every point this redraw draws
   const { w, h } = viewSize();
   // (accent here is the drawing's selection color, --select: the selection, the cursor's previews and snaps, the probe;
-  // --accent is the controls' blue, kept apart from the blue of tension)
+  // it is the controls' blue, --accent, kept as its own token; a selected member is drawn thicker over tension's blue)
   const C = { grid: css('--grid'), ink: css('--ink'), muted: css('--muted'), accent: css('--select'), load: css('--load'), sup: css('--support'), t: css('--tension'), c: css('--compression'), diag: css('--diagram'), shear: css('--shear'), axial: css('--axial'), sheet: css('--sheet'), del: css('--danger') };
   // Black on white draws every result in one color, so overlaid curves are told apart by dash patterns instead
   C.mono = C.t === C.c && C.t === C.diag;
@@ -14174,7 +14174,7 @@ function panelProps() {
       Add an angle with Tab or &lt; (12.5&lt;30, counterclockwise from horizontal; Tab switches back and forth between the length and the angle) or a slope (12.5&lt;4:12, the way the cursor points), or type Δx, Δy (12, 4). A direction on its own (&lt;30 or 4:12) and Enter locks it: click along it, or type a length.</p>
       <p class="hint"><b>Dimension:</b> pick the dimension tool (D), click two points, then click where the line goes. Press H, V or A while placing it for a horizontal, vertical or aligned dimension. Dimensions on nodes follow them when they move.</p>
       <p class="hint"><b>Edit:</b> select a node or member (S) to set supports, hinges, material, section and loads here. Shift-click selects several at once.
-      With the box select tool (W), drag on empty space: left to right (cyan) picks items fully inside, right to left (green) also picks items it touches.</p>
+      With the box select tool (W), drag on empty space: left to right (blue) picks items fully inside, right to left (green) also picks items it touches.</p>
       <p class="hint"><b>Results:</b> the analysis runs live. Switch the view at the top to Deformed, N, V, M or Reactions and hover a member for values.</p>
       <p class="hint"><b>Files:</b> Open reads Ftool .ftl files and TrussFrame projects. Export .ftl writes a file Ftool opens.</p>
       ${st.model.title ? `<p class="hint">Loaded: <b>${esc(st.model.title)}</b></p>` : ''}
