@@ -810,11 +810,11 @@ html, body { margin: 0; }
     <div class="seg" id="view-seg" role="group" aria-label="View">
       <button data-view="model" class="on">Model</button>
       <button class="model-drop" id="btn-custom-opts" title="Choose what the Model view shows with the structure: loads, deformed shape, N, V, M diagrams, reactions" aria-label="Model view contents" aria-haspopup="true" aria-expanded="false">▾</button>
-      <button data-view="deformed" title="Deformed shape"><span class="pl">Deformed</span><span class="ps">Def</span></button>
-      <button class="model-drop" id="btn-def-opts" title="Choose the values written on the deformed shape: none, total, Dx, Dy, Du, Dv or the rotation Rz" aria-label="Deformed shape values" aria-haspopup="true" aria-expanded="false">▾</button>
       <button data-view="N" title="Axial force N"><span class="lg">Axial </span>N</button>
       <button data-view="V" title="Shear force V"><span class="lg">Shear </span>V</button>
       <button data-view="M" title="Bending moment M"><span class="lg">Moment </span>M</button>
+      <button data-view="deformed" title="Deflection δ: the deformed shape" aria-label="Deflection δ, the deformed shape"><span class="lg">Deflection </span>δ</button>
+      <button class="model-drop" id="btn-def-opts" title="Choose the values written on the deformed shape: none, total, Dx, Dy, Du, Dv or the rotation Rz" aria-label="Deformed shape values" aria-haspopup="true" aria-expanded="false">▾</button>
       <button data-view="R" title="Reactions"><span class="lg">Reactions</span><span class="sm">R</span></button>
       <button data-view="influence" title="Influence lines: click a support (reaction) or a point on a member (M, V, N) to see how it changes as a unit load moves across the structure"><span class="lg">Influence</span><span class="sm">IL</span></button>
       <button data-view="check" title="Member check, steel (AISC 360-22) and wood (NDS 2024): each member colored by its worst ratio over the combinations (green within, amber over 0.9, red failing)"><span class="pl">Check</span><span class="ps">✓</span></button>
@@ -10882,7 +10882,7 @@ function drawCurve(g, mb, stations, vals, key, scale, max, cv, shown, C) {
   }
 }
 
-// Values written on the deformed shape (▾ next to Deformed), as in Ftool: none, the total movement, its
+// Values written on the deformed shape (▾ next to δ), as in Ftool: none, the total movement, its
 // global parts Dx / Dy, its parts along / across each member Du / Dv, or the rotation Rz
 const DEF_VALUES = [['none', 'No values'], ['total', 'Total displacement δ'], ['dx', 'Horizontal displacement Dx'], ['dy', 'Vertical displacement Dy'],
   ['du', 'Axial displacement Du (along the member)'], ['dv', 'Transversal displacement Dv (across the member)'], ['rz', 'Rotation Rz']];
@@ -10940,7 +10940,7 @@ function drawDeformed(g, C, overlay = false) {
     });
     g.appendChild(el('path', { d, fill: 'none', stroke: C.ink, 'stroke-width': 2, 'stroke-dasharray': overlay ? '7 4' : 'none' }));
   }
-  // values (▾ next to Deformed): at the nodes for the global ones (δ, Dx, Dy, Rz), at both ends of each member
+  // values (▾ next to δ): at the nodes for the global ones (δ, Dx, Dy, Rz), at both ends of each member
   // for the member ones (Du, Dv), and wherever a member's value peaks between its ends
   const kind = defValue();
   st.defMax = null;
@@ -11013,7 +11013,7 @@ function renderCustomMenu() {
   $('#custom-menu').innerHTML = `<h4>Show in the Model view</h4>${LAYERS.map(([k, l]) =>
     `<label class="chk"><input type="checkbox" data-layer="${k}" ${ly[k] ? 'checked' : ''}> ${l}</label>`).join('')}`;
 }
-// ▾ next to Deformed: which values are written on the deformed shape (kept with the Display options)
+// ▾ next to δ (deflection): which values are written on the deformed shape (kept with the Display options)
 function setDefMenu(open) {
   const menu = $('#def-menu'), btn = $('#btn-def-opts');
   if (open) {
@@ -11028,7 +11028,7 @@ function setDefMenu(open) {
 $('#btn-def-opts').addEventListener('click', e => {
   e.stopPropagation();
   const open = $('#def-menu').hidden;
-  if (open && st.view !== 'deformed') document.querySelector('#view-seg [data-view="deformed"]').click(); // ▾ also switches to Deformed
+  if (open && st.view !== 'deformed') document.querySelector('#view-seg [data-view="deformed"]').click(); // ▾ also switches to the deformed shape
   setDefMenu(open);
 });
 $('#def-menu').addEventListener('click', e => e.stopPropagation());
@@ -12597,7 +12597,7 @@ function drawProbe(g, C) {
     const [tx, ty] = toScreen(a.x + c * x + st.defScale * dx, a.y + s * x + st.defScale * dy);
     g.appendChild(el('line', { x1: bx, y1: by, x2: tx, y2: ty, stroke: C.accent, 'stroke-width': 1.5, 'stroke-dasharray': '4 3' }));
     g.appendChild(el('circle', { cx: tx, cy: ty, r: 3.5, fill: C.accent }));
-    // the value chosen with ▾ next to Deformed (the total when it is "none" or "total")
+    // the value chosen with ▾ next to δ (the total when it is "none" or "total")
     const kd = defValue(), rot = () => { const k = stations.findIndex(p => p.x >= x - 1e-9); return stationRotation(stations, Math.max(0, k)); };
     const pv = { dx, dy, du: val.u, dv: val.v, rz: kd === 'rz' ? rot() : 0 }[kd];
     g.appendChild(el('text', { x: tx + 6, y: ty - 6, class: 'lbl-sel', style: 'font-weight:600' }, pv === undefined ? `${fdisp(Math.hypot(dx, dy))} ${unit('disp')}` : `${DEF_SHORT[kd]} = ${fmtDef(kd, pv)}`));
@@ -14066,7 +14066,7 @@ document.querySelectorAll('#view-seg button[data-view]').forEach(b => b.addEvent
   st.view = b.dataset.view;
   document.querySelectorAll('#view-seg button[data-view]').forEach(x => x.classList.toggle('on', x === b));
   $('#btn-custom-opts').classList.toggle('on', st.view === 'model'); // the ▾ belongs to the Model button
-  $('#btn-def-opts').classList.toggle('on', st.view === 'deformed'); // and this one to Deformed
+  $('#btn-def-opts').classList.toggle('on', st.view === 'deformed'); // and this one to the deformed shape (δ)
   if (st.view === 'influence') {
     // start with the first support's vertical reaction; the controls are in the Results tab
     if (st.infl && (st.infl.kind === 'reaction' ? !nodeById(st.infl.node) : !memberById(st.infl.member))) st.infl = null;
@@ -14175,7 +14175,7 @@ function panelProps() {
       <p class="hint"><b>Dimension:</b> pick the dimension tool (D), click two points, then click where the line goes. Press H, V or A while placing it for a horizontal, vertical or aligned dimension. Dimensions on nodes follow them when they move.</p>
       <p class="hint"><b>Edit:</b> select a node or member (S) to set supports, hinges, material, section and loads here. Shift-click selects several at once.
       With the box select tool (W), drag on empty space: left to right (blue) picks items fully inside, right to left (green) also picks items it touches.</p>
-      <p class="hint"><b>Results:</b> the analysis runs live. Switch the view at the top to Deformed, N, V, M or Reactions and hover a member for values.</p>
+      <p class="hint"><b>Results:</b> the analysis runs live. Switch the view at the top to N, V, M, δ (deflection) or R (reactions) and hover a member for values.</p>
       <p class="hint"><b>Files:</b> Open reads Ftool .ftl files and TrussFrame projects. Export .ftl writes a file Ftool opens.</p>
       ${st.model.title ? `<p class="hint">Loaded: <b>${esc(st.model.title)}</b></p>` : ''}
       ${(() => { const back = st.model.members.filter(readsBackwards); return back.length ? `<div class="box"><h3>Member directions</h3>
@@ -16452,7 +16452,7 @@ function panelResults() {
   <tr><td>Sum</td><td>${F(sum[0])}</td><td>${F(sum[1])}</td><td></td></tr></table></div>
   <h3>Node displacements</h3><div class="tablewrap"><table class="res"><tr><th>Node</th><th>Dx [${uD}]</th><th>Dy [${uD}]</th><th>Rz [rad]</th></tr>${disp}</table></div>
   <div class="row"><button class="btn small" data-act="show-steps">Show step-by-step solution</button></div>
-  <p class="hint">Hover a member in the N, V, M or Deformed view to read values at any point. Results are ${R.pDelta ? `second-order (P-Delta, Settings ▸ Analysis: the axial forces acting through the sway and the bending of the members, settled in ${R.pDelta.rounds} round${R.pDelta.rounds === 1 ? '' : 's'}${R.pDelta.amp > 1 ? `, at ${R.pDelta.amp} times the loads and divided by ${R.pDelta.amp} for the ASD steel check, AISC 360 C2.1(4)` : ''}), elastic` : 'first-order linear elastic'}, ${deformSummary() || 'Euler-Bernoulli members (no shear deformation) that stretch and shorten under axial force'}.${deformSummary() ? ' Each member\'s deformation is in Properties ▸ Deformation.' : ''}${R.cableRounds ? ` The cables (tension only) were found taut or slack${R.sagRounds ? ', with their sag,' : ''} in ${R.cableRounds} round${R.cableRounds === 1 ? '' : 's'} of analysis.` : ''}${R.dam ? ` <b>Direct analysis method</b> (Design tab ▸ Codes): ${R.dam.members} steel member${R.dam.members === 1 ? '' : 's'} at 0.8·EA and 0.8·τ<sub>b</sub>·EI${R.dam.tau.size ? ` (τ<sub>b</sub> under 1 for ${[...R.dam.tau.keys()].slice(0, 8).join(', ')}${R.dam.tau.size > 8 ? ', …' : ''})` : ''}${R.dam.notional ? `, and notional loads of 0.002 × gravity at each node, ${fq('force', Math.abs(R.dam.notional.total))} in all, ${R.dam.notional.dir > 0 ? '→' : '←'}${R.dam.notional.gravityOnly ? ' (no other sideways load here: the steel check also takes them ←)' : ', the way the loads push'}` : ''}: these results include them.` : ''}</p>`;
+  <p class="hint">Hover a member in the N, V, M or δ (deflection) view to read values at any point. Results are ${R.pDelta ? `second-order (P-Delta, Settings ▸ Analysis: the axial forces acting through the sway and the bending of the members, settled in ${R.pDelta.rounds} round${R.pDelta.rounds === 1 ? '' : 's'}${R.pDelta.amp > 1 ? `, at ${R.pDelta.amp} times the loads and divided by ${R.pDelta.amp} for the ASD steel check, AISC 360 C2.1(4)` : ''}), elastic` : 'first-order linear elastic'}, ${deformSummary() || 'Euler-Bernoulli members (no shear deformation) that stretch and shorten under axial force'}.${deformSummary() ? ' Each member\'s deformation is in Properties ▸ Deformation.' : ''}${R.cableRounds ? ` The cables (tension only) were found taut or slack${R.sagRounds ? ', with their sag,' : ''} in ${R.cableRounds} round${R.cableRounds === 1 ? '' : 's'} of analysis.` : ''}${R.dam ? ` <b>Direct analysis method</b> (Design tab ▸ Codes): ${R.dam.members} steel member${R.dam.members === 1 ? '' : 's'} at 0.8·EA and 0.8·τ<sub>b</sub>·EI${R.dam.tau.size ? ` (τ<sub>b</sub> under 1 for ${[...R.dam.tau.keys()].slice(0, 8).join(', ')}${R.dam.tau.size > 8 ? ', …' : ''})` : ''}${R.dam.notional ? `, and notional loads of 0.002 × gravity at each node, ${fq('force', Math.abs(R.dam.notional.total))} in all, ${R.dam.notional.dir > 0 ? '→' : '←'}${R.dam.notional.gravityOnly ? ' (no other sideways load here: the steel check also takes them ←)' : ', the way the loads push'}` : ''}: these results include them.` : ''}</p>`;
 }
 // envelope tables: per member the max / min of N, V, M with the governing run, then reactions
 function envelopeTablesHTML(R, wrapCls, tableCls) {
