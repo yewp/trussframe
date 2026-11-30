@@ -32,14 +32,17 @@
   --line: #d3dad8;
   --ink: #1c262d;          /* text and members */
   --muted: #5d6b72;
-  --accent: #1f5fbf;       /* selection, active tool */
+  --accent: #1f5fbf;       /* the controls: active tool, buttons, tabs */
   --accent-soft: #e3ecfa;
-  --load: #b5462e;         /* applied loads */
+  --select: #b0179f;       /* in the drawing: the selection, the cursor's previews and snaps, the probe */
+  --select-soft: #f8e3f5;
+  --load: #b35600;         /* applied loads (orange, apart from compression's red) */
   --support: #2f7a4f;      /* supports and reactions */
-  --tension: #1f5fbf;
-  --compression: #c0392b;
-  --diagram: #6a3fb5;      /* moment / deformed */
-  --axial: #0e8784;        /* axial force in the custom view */
+  --tension: #1f5fbf;      /* blue: tension, +, sagging, an envelope's max */
+  --compression: #c0392b;  /* red: compression, -, hogging, an envelope's min */
+  --diagram: #6a3fb5;      /* bending moment M where several diagrams are drawn together */
+  --shear: #7f6f00;        /* shear force V there */
+  --axial: #0e8784;        /* axial force N there */
   --danger: #c0392b;
   --ok: #2e8b57; --near: #c98a00; /* steel check: ratio within, close to the limit */
   --font-ui: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
@@ -48,20 +51,20 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     --sheet: #161c20; --grid: #222b30; --panel: #1d2429; --line: #313b41; --ink: #e4ebee; --muted: #93a1a8;
-    --accent: #6ea2f0; --accent-soft: #233552; --load: #e7805f; --support: #5cc189; --tension: #6ea2f0;
-    --compression: #f0786a; --diagram: #b394f0; --axial: #4cc3bd; --danger: #f0786a; --ok: #5cc189; --near: #e6b450; color-scheme: dark;
+    --accent: #6ea2f0; --accent-soft: #233552; --select: #ea80fc; --select-soft: #45264a; --load: #f29b45; --support: #5cc189; --tension: #6ea2f0;
+    --compression: #f0786a; --diagram: #b394f0; --shear: #d9c24a; --axial: #4cc3bd; --danger: #f0786a; --ok: #5cc189; --near: #e6b450; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --sheet: #161c20; --grid: #222b30; --panel: #1d2429; --line: #313b41; --ink: #e4ebee; --muted: #93a1a8;
-  --accent: #6ea2f0; --accent-soft: #233552; --load: #e7805f; --support: #5cc189; --tension: #6ea2f0;
-  --compression: #f0786a; --diagram: #b394f0; --axial: #4cc3bd; --danger: #f0786a; --ok: #5cc189; --near: #e6b450; color-scheme: dark;
+  --accent: #6ea2f0; --accent-soft: #233552; --select: #ea80fc; --select-soft: #45264a; --load: #f29b45; --support: #5cc189; --tension: #6ea2f0;
+  --compression: #f0786a; --diagram: #b394f0; --shear: #d9c24a; --axial: #4cc3bd; --danger: #f0786a; --ok: #5cc189; --near: #e6b450; color-scheme: dark;
 }
 /* black on white: every line and label in the drawing is black; only the selection stays blue */
 :root[data-theme="mono"] {
   --sheet: #ffffff; --grid: #e4e7e6; --panel: #ffffff; --line: #cfd4d2; --ink: #000000; --muted: #444444;
-  --accent: #1f5fbf; --accent-soft: #e3ecfa; --load: #000000; --support: #000000; --tension: #000000;
-  --compression: #000000; --diagram: #000000; --axial: #000000; --danger: #c0392b; --ok: #2e8b57; --near: #c98a00; color-scheme: light;
+  --accent: #1f5fbf; --accent-soft: #e3ecfa; --select: #1f5fbf; --select-soft: #e3ecfa; --load: #000000; --support: #000000; --tension: #000000;
+  --compression: #000000; --diagram: #000000; --shear: #000000; --axial: #000000; --danger: #c0392b; --ok: #2e8b57; --near: #c98a00; color-scheme: light;
 }
 html, body { height: 100%; }
 body { background: var(--panel); color: var(--ink); font-family: var(--font-ui); font-size: 13px; }
@@ -307,6 +310,7 @@ textarea.ftl { width: 100%; height: 160px; font-family: var(--font-data); font-s
 #view .lbl-t, #view-cursor .lbl-t, .rep-svg .lbl-t { fill: var(--tension); }
 #view .lbl-c, #view-cursor .lbl-c, .rep-svg .lbl-c { fill: var(--compression); }
 #view .lbl-id, #view-cursor .lbl-id, .rep-svg .lbl-id { fill: var(--muted); font-size: 10px; }
+#view .lbl-sel, #view-cursor .lbl-sel, .rep-svg .lbl-sel { fill: var(--select); }
 
 /* view buttons; the Model view's ▾ (what it shows) sits right after Model and lights up with it */
 .segwrap { display: flex; }
@@ -465,8 +469,7 @@ textarea.ftl { width: 100%; height: 160px; font-family: var(--font-data); font-s
 .bs-note { color: var(--muted); font-size: 12px; margin-top: 2px; }
 .bs-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: 10px; }
 .bs-card { border: 1px solid var(--line); border-top: 3px solid var(--muted); border-radius: 8px; padding: 10px 14px 11px; background: var(--sheet); }
-.bs-card.c-v { border-top-color: var(--tension); } .bs-card.c-m { border-top-color: var(--tension); } .bs-card.c-mn { border-top-color: var(--compression); }
-.bs-card.c-d { border-top-color: var(--diagram); } .bs-card.c-n { border-top-color: var(--axial); } .bs-card.c-s { border-top-color: var(--load); }
+.bs-card.c-pos { border-top-color: var(--tension); } .bs-card.c-neg { border-top-color: var(--compression); } /* by its value's sign; the others gray */
 .bs-k { color: var(--muted); font-size: 11.5px; letter-spacing: .02em; }
 .bs-v { font-size: 21px; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
 .bs-v small { font-size: 12px; font-weight: 500; color: var(--muted); margin-left: 2px; }
@@ -597,13 +600,14 @@ table.mx caption { caption-side: top; text-align: left; font-family: var(--font-
 #report { display: none; }
 #report {
   --sheet: #ffffff; --grid: #e6eae9; --panel: #ffffff; --line: #c9d1cf; --ink: #1c262d; --muted: #5d6b72; --accent: #1f5fbf; --accent-soft: #e3ecfa;
-  --load: #b5462e; --support: #2f7a4f; --tension: #1f5fbf; --compression: #c0392b; --diagram: #6a3fb5; --axial: #0e8784; --danger: #c0392b;
+  --select: #b0179f; --select-soft: #f8e3f5;
+  --load: #b35600; --support: #2f7a4f; --tension: #1f5fbf; --compression: #c0392b; --diagram: #6a3fb5; --shear: #7f6f00; --axial: #0e8784; --danger: #c0392b;
   color: var(--ink); background: #fff; font-family: var(--font-ui); font-size: 10.5pt; line-height: 1.4;
 }
 /* Black on white display: reports and SVG exports are drawn in black too */
 #report.mono {
   --ink: #000000; --muted: #444444; --load: #000000; --support: #000000; --tension: #000000;
-  --compression: #000000; --diagram: #000000; --axial: #000000;
+  --compression: #000000; --diagram: #000000; --shear: #000000; --axial: #000000; --select: #000000;
 }
 #report h1 { font-size: 18pt; margin: 0 0 2pt; }
 #report h2 { font-size: 13pt; margin: 18pt 0 6pt; border-bottom: 1px solid var(--line); padding-bottom: 2pt; break-after: avoid; }
@@ -8953,7 +8957,7 @@ let vdomOn = false; // while true, el() makes VNodes (see render)
 function canvasTextStyles(C) {
   const font = css('--font-data') || 'monospace';
   const base = { font, size: 11, fill: C.ink, halo: C.sheet, haloW: 3, weight: '400' };
-  return { base, 'lbl-load': { fill: C.load }, 'lbl-sup': { fill: C.sup }, 'lbl-diag': { fill: C.diag }, 'lbl-t': { fill: C.t }, 'lbl-c': { fill: C.c }, 'lbl-id': { fill: C.muted, size: 10 } };
+  return { base, 'lbl-load': { fill: C.load }, 'lbl-sup': { fill: C.sup }, 'lbl-diag': { fill: C.diag }, 'lbl-t': { fill: C.t }, 'lbl-c': { fill: C.c }, 'lbl-id': { fill: C.muted, size: 10 }, 'lbl-sel': { fill: C.accent } };
 }
 const styleOf = s => Object.fromEntries(String(s || '').split(';').map(p => p.split(':').map(x => x.trim())).filter(p => p.length === 2 && p[0]));
 const vnum = (n, k, d = 0) => { const v = parseFloat(n.a[k]); return Number.isFinite(v) ? v : d; };
@@ -9880,7 +9884,9 @@ function render(cursorOnly = false) {
   if (!st.print && st.optReady) renderOptBar(); // the tool's settings across the top of the drawing
   forgetViewSize(); // measured once here, then remembered for every point this redraw draws
   const { w, h } = viewSize();
-  const C = { grid: css('--grid'), ink: css('--ink'), muted: css('--muted'), accent: css('--accent'), load: css('--load'), sup: css('--support'), t: css('--tension'), c: css('--compression'), diag: css('--diagram'), axial: css('--axial'), sheet: css('--sheet'), del: css('--danger') };
+  // (accent here is the drawing's selection color, --select: the selection, the cursor's previews and snaps, the probe;
+  // --accent is the controls' blue, kept apart from the blue of tension)
+  const C = { grid: css('--grid'), ink: css('--ink'), muted: css('--muted'), accent: css('--select'), load: css('--load'), sup: css('--support'), t: css('--tension'), c: css('--compression'), diag: css('--diagram'), shear: css('--shear'), axial: css('--axial'), sheet: css('--sheet'), del: css('--danger') };
   // Black on white draws every result in one color, so overlaid curves are told apart by dash patterns instead
   C.mono = C.t === C.c && C.t === C.diag;
   // the model layer as it stands can stay when only the cursor moved: on screen, nothing being dragged or deleted
@@ -10039,7 +10045,7 @@ function render(cursorOnly = false) {
   }
 
   // deformed shape
-  if (R && !R.envelope && (view === 'deformed' || has('deformed'))) drawDeformed(g, C, custom ? C.c : null);
+  if (R && !R.envelope && (view === 'deformed' || has('deformed'))) drawDeformed(g, C, custom);
   if (!st.fixedSize) {
     $('#probe').hidden = true;
     if (R && st.probe && PROBE_VIEWS.includes(view)) drawProbe(g, C);
@@ -10650,7 +10656,7 @@ function memberBoxes(e, L, ang) {
 // away: the screen direction the member runs (start to end); the boxes then sit past its end, on the far side
 // from the start, so they never cover the member or its start node
 function inputBoxes(g, x, y, fields, hints, C, bad = false, away = null) {
-  const cw = 6.7, pad = 6, bh = 20, gap = 5, soft = css('--accent-soft');
+  const cw = 6.7, pad = 6, bh = 20, gap = 5, soft = css('--select-soft');
   const widths = fields.map(f => ((f.k ? f.k.length + 1 : 0) + Math.max(f.v.length, 3) + (f.u ? f.u.length + 1 : 0)) * cw + pad * 2);
   const W = Math.max(widths.reduce((a, b) => a + b, 0) + gap * (fields.length - 1), ...hints.map(s => s.length * 6 + 6));
   const H = bh + hints.length * 14 + (hints.length ? 3 : 0);
@@ -10768,8 +10774,9 @@ function legendText() {
   if (v === 'R') return `Support reactions [${unit('force')}, ${unit('moment')}]${displayOpts().reactText ? ': Rx to the right, Ry up, M counterclockwise positive' : ''}`;
   if (v === 'custom' || v === 'model') { // the Model view with results ticked in its ▾
     const ly = customLayers(), parts = [];
-    if (ly.N) parts.push('N teal'); if (ly.V) parts.push('V blue'); if (ly.M) parts.push('M purple');
-    if (ly.deformed) parts.push(st.results.envelope ? 'no deformed shape for an envelope' : 'deformed red dashed');
+    const mono = css('--tension') === css('--compression');
+    if (ly.N) parts.push(mono ? 'N dotted' : 'N teal'); if (ly.V) parts.push(mono ? 'V dash-dot' : 'V gold'); if (ly.M) parts.push(mono ? 'M solid' : 'M violet');
+    if (ly.deformed) parts.push(st.results.envelope ? 'no deformed shape for an envelope' : 'deformed dashed');
     return parts.length ? `${parts.join(' · ')}${st.results.envelope ? ' (min dashed)' : ''}` : '';
   }
   return '';
@@ -10810,6 +10817,25 @@ function drawDiagram(g, key, C, color) {
     for (const cv of curves) drawCurve(g, mb, stations, stations.map(cv.get), key, scale, max, cv, shown, C);
   }
 }
+// A diagram's points split where its value crosses zero: [{ pts, v }], each run's points (the screen points
+// [x, y, base x, base y] as drawCurve makes them) with v its sign (+1 or -1); a crossing between two stations is
+// put where the value is zero, on the member. Runs that stay within eps of zero are left out.
+function signRuns(pts, vals, eps) {
+  const runs = [];
+  let cur = null;
+  const zeroAt = (p, q, f) => { const x = p[2] + (q[2] - p[2]) * f, y = p[3] + (q[3] - p[3]) * f; return [x, y, x, y]; };
+  for (let k = 0; k < pts.length; k++) {
+    const v = vals[k], sg = v > eps ? 1 : v < -eps ? -1 : 0;
+    if (cur && sg && sg !== cur.v) { // crossed zero since the last station
+      const pv = vals[k - 1], f = Math.abs(pv - v) > 1e-300 ? pv / (pv - v) : 0, z = zeroAt(pts[k - 1], pts[k], Math.min(1, Math.max(0, f)));
+      if (Math.abs(pv) > eps) cur.pts.push(z);
+      runs.push(cur); cur = { v: sg, pts: [z] };
+    } else if (!cur && sg) cur = { v: sg, pts: k ? [pts[k - 1]] : [] };
+    if (cur) cur.pts.push(pts[k]);
+  }
+  if (cur) runs.push(cur);
+  return runs.filter(r => r.pts.length > 1);
+}
 function drawCurve(g, mb, stations, vals, key, scale, max, cv, shown, C) {
   {
     const { a, c, s } = memberFrame(mb);
@@ -10821,16 +10847,15 @@ function drawCurve(g, mb, stations, vals, key, scale, max, cv, shown, C) {
       const off = sign * vals[k] * scale;
       return [bx + nx * off, by + ny * off, bx, by, p];
     });
-    let d = `M${pts[0][2]} ${pts[0][3]}`;
-    for (const p of pts) d += `L${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
-    d += `L${pts[pts.length - 1][2]} ${pts[pts.length - 1][3]}Z`;
-    // M in one color; N and V colored by sign; envelope curves in their own color
-    let color = cv.color || C.diag;
-    if (!cv.color && key !== 'M') {
-      const pos = vals.some(v => v > 1e-9), neg = vals.some(v => v < -1e-9);
-      color = pos && !neg ? C.t : neg && !pos ? C.c : C.diag;
+    // an envelope or overlaid curve in its own color; one diagram split where it crosses zero, each part in its
+    // sign's color: blue +, red - (tension and compression for N, sagging and hogging for M)
+    for (const run of cv.color ? [{ pts, v: 1 }] : signRuns(pts, vals, max * 1e-6)) {
+      let d = `M${run.pts[0][2]} ${run.pts[0][3]}`;
+      for (const p of run.pts) d += `L${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
+      d += `L${run.pts[run.pts.length - 1][2]} ${run.pts[run.pts.length - 1][3]}Z`;
+      const color = cv.color || (run.v > 0 ? C.t : C.c);
+      g.appendChild(el('path', { d, fill: color, 'fill-opacity': cv.color ? 0.1 : 0.14, stroke: color, 'stroke-width': 1.4, 'stroke-dasharray': cv.dashed || 'none' }));
     }
-    g.appendChild(el('path', { d, fill: color, 'fill-opacity': cv.color ? 0.1 : 0.14, stroke: color, 'stroke-width': 1.4, 'stroke-dasharray': cv.dashed || 'none' }));
     // labels: ends and extreme (none on a member too short on screen to read them, in a crowded view)
     if (labelOff(Math.hypot(pts[pts.length - 1][2] - pts[0][2], pts[pts.length - 1][3] - pts[0][3]))) return;
     const idx = new Set([0, vals.length - 1]);
@@ -10845,7 +10870,7 @@ function drawCurve(g, mb, stations, vals, key, scale, max, cv, shown, C) {
       if (shown.some(([qx, qy, qv]) => Math.hypot(qx - px, qy - py) < 28 && Math.abs(qv - v) < max * 0.05)) continue;
       shown.push([px, py, v]);
       const off = (sign * v >= 0 ? 1 : -1) * 10;
-      const cls = cv.cls || (key === 'M' ? 'lbl-diag' : v >= 0 ? 'lbl-t' : 'lbl-c');
+      const cls = cv.cls || (v >= 0 ? 'lbl-t' : 'lbl-c');
       const side = cv.side || 0, anchor = side > 0 ? 'start' : side < 0 ? 'end' : 'middle';
       const attrs = { x: px + nx * off + side * 3, y: py + ny * off + 4, 'text-anchor': anchor, class: cls };
       if (cv.textColour) attrs.style = `fill:${cv.textColour}`;
@@ -10889,7 +10914,7 @@ function fmtDef(kind, v) {
   }
   return `${fdisp(v).replace(/^-/, '−')} ${unit('disp')}`;
 }
-function drawDeformed(g, C, color) {
+function drawDeformed(g, C, overlay = false) {
   const R = st.results;
   let max = 0;
   for (const stations of R.stations.values()) for (const p of stations) max = Math.max(max, Math.hypot(p.u, p.v));
@@ -10910,19 +10935,19 @@ function drawDeformed(g, C, color) {
       const [sx, sy] = toScreen(gx, gy);
       d += (k ? 'L' : 'M') + sx.toFixed(1) + ' ' + sy.toFixed(1);
     });
-    g.appendChild(el('path', { d, fill: 'none', stroke: color || C.diag, 'stroke-width': 2, 'stroke-dasharray': color ? '7 4' : 'none' }));
+    g.appendChild(el('path', { d, fill: 'none', stroke: C.ink, 'stroke-width': 2, 'stroke-dasharray': overlay ? '7 4' : 'none' }));
   }
   // values (▾ next to Deformed): at the nodes for the global ones (δ, Dx, Dy, Rz), at both ends of each member
   // for the member ones (Du, Dv), and wherever a member's value peaks between its ends
   const kind = defValue();
   st.defMax = null;
   if (kind === 'none') return;
-  const style = color ? `fill:${color}` : '', placed = [];
+  const placed = [];
   const put = (sx, sy, v, dot) => {
     if (placed.some(([x, y]) => Math.hypot(x - sx, y - sy) < 30)) return; // keeps neighboring labels apart
     placed.push([sx, sy]);
-    if (dot) g.appendChild(el('circle', { cx: sx, cy: sy, r: 2.8, fill: color || C.diag }));
-    g.appendChild(el('text', { x: sx + 7, y: sy - 7, class: 'lbl-diag', style }, fmtDef(kind, v)));
+    if (dot) g.appendChild(el('circle', { cx: sx, cy: sy, r: 2.8, fill: C.ink }));
+    g.appendChild(el('text', { x: sx + 7, y: sy - 7 }, fmtDef(kind, v)));
   };
   const posAt = (mb, p) => { const { a, c, s } = memberFrame(mb); return toScreen(a.x + c * p.x + scale * (c * p.u - s * p.v), a.y + s * p.x + scale * (s * p.u + c * p.v)); };
   // the largest value anywhere (for skipping values too small to matter, and for the legend)
@@ -10979,7 +11004,7 @@ function customLayers() {
 const viewShowsResults = () => st.view !== 'model' || modelHasResults() || !!displayOpts().reactionsAll || !!st.probe;
 const modelHasResults = () => ['N', 'V', 'M', 'deformed', 'R'].some(k => customLayers()[k]);
 // each diagram keeps one color in the custom view so they can be told apart when overlaid
-const layerColour = (k, C) => ({ N: C.axial, V: C.t, M: C.diag }[k]);
+const layerColour = (k, C) => ({ N: C.axial, V: C.shear, M: C.diag }[k]);
 function renderCustomMenu() {
   const ly = customLayers();
   $('#custom-menu').innerHTML = `<h4>Show in the Model view</h4>${LAYERS.map(([k, l]) =>
@@ -12548,9 +12573,9 @@ function drawProbe(g, C) {
     const tx = bx + nx * off, ty = by + ny * off;
     g.appendChild(el('line', { x1: bx, y1: by, x2: tx, y2: ty, stroke: color, 'stroke-width': 2 }));
     g.appendChild(el('circle', { cx: tx, cy: ty, r: 3, fill: color }));
-    if (text) g.appendChild(el('text', { x: tx + 6, y: ty + (off >= 0 ? -6 : 14), class: 'lbl-c', style: 'font-weight:600' }, text));
+    if (text) g.appendChild(el('text', { x: tx + 6, y: ty + (off >= 0 ? -6 : 14), class: 'lbl-sel', style: 'font-weight:600' }, text));
   };
-  g.appendChild(el('circle', { cx: bx, cy: by, r: 4.5, fill: 'none', stroke: C.c, 'stroke-width': 2 }));
+  g.appendChild(el('circle', { cx: bx, cy: by, r: 4.5, fill: 'none', stroke: C.accent, 'stroke-width': 2 }));
   // one marker per diagram shown (several in the custom view)
   const ly = view === 'custom' ? customLayers() : {};
   for (const k of view === 'custom' ? ['N', 'V', 'M'].filter(x => ly[x]) : ['N', 'V', 'M'].filter(x => x === view)) {
@@ -12558,18 +12583,18 @@ function drawProbe(g, C) {
     // flipped shear: the marker sits on the negated value, where the flipped V diagram is drawn
     const fv = k === 'V' && displayOpts().flipV ? -1 : 1;
     const sign = k === 'M' ? mSide() : fv, lab = v => (k === 'M' ? fq('moment', shownM(v)) : fq('force', fv * v));
-    if (env) { marker(sign * val[k + 'max'] * sc, C.c, lab(val[k + 'max'])); marker(sign * val[k + 'min'] * sc, C.c, lab(val[k + 'min'])); }
-    else marker(sign * val[k] * sc, C.c, lab(val[k]));
+    if (env) { marker(sign * val[k + 'max'] * sc, C.accent, lab(val[k + 'max'])); marker(sign * val[k + 'min'] * sc, C.accent, lab(val[k + 'min'])); }
+    else marker(sign * val[k] * sc, C.accent, lab(val[k]));
   }
   if ((view === 'deformed' || ly.deformed) && !env && st.defScale) {
     const [dx, dy] = [c * val.u - s * val.v, s * val.u + c * val.v];
     const [tx, ty] = toScreen(a.x + c * x + st.defScale * dx, a.y + s * x + st.defScale * dy);
-    g.appendChild(el('line', { x1: bx, y1: by, x2: tx, y2: ty, stroke: C.c, 'stroke-width': 1.5, 'stroke-dasharray': '4 3' }));
-    g.appendChild(el('circle', { cx: tx, cy: ty, r: 3.5, fill: C.c }));
+    g.appendChild(el('line', { x1: bx, y1: by, x2: tx, y2: ty, stroke: C.accent, 'stroke-width': 1.5, 'stroke-dasharray': '4 3' }));
+    g.appendChild(el('circle', { cx: tx, cy: ty, r: 3.5, fill: C.accent }));
     // the value chosen with ▾ next to Deformed (the total when it is "none" or "total")
     const kd = defValue(), rot = () => { const k = stations.findIndex(p => p.x >= x - 1e-9); return stationRotation(stations, Math.max(0, k)); };
     const pv = { dx, dy, du: val.u, dv: val.v, rz: kd === 'rz' ? rot() : 0 }[kd];
-    g.appendChild(el('text', { x: tx + 6, y: ty - 6, class: 'lbl-c', style: 'font-weight:600' }, pv === undefined ? `${fdisp(Math.hypot(dx, dy))} ${unit('disp')}` : `${DEF_SHORT[kd]} = ${fmtDef(kd, pv)}`));
+    g.appendChild(el('text', { x: tx + 6, y: ty - 6, class: 'lbl-sel', style: 'font-weight:600' }, pv === undefined ? `${fdisp(Math.hypot(dx, dy))} ${unit('disp')}` : `${DEF_SHORT[kd]} = ${fmtDef(kd, pv)}`));
   }
   // the info line, like Ftool's status text
   const F = v => `${fmtN(toU('force', v))} ${unit('force')}`, M = v => `${fmtN(toU('moment', shownM(v)))} ${unit('moment')}`;
@@ -12676,19 +12701,23 @@ function drawInfluence(g, C) {
   for (const [mid, pts] of res.lines) {
     const mb = memberById(mid); if (!mb) continue;
     const { a, c, s } = memberFrame(mb), [nx, ny] = inflNormal(mb);
-    const P = pts.map(p => { const [bx, by] = toScreen(a.x + c * p.x, a.y + s * p.x); return [bx, by, bx + nx * p.v * scale, by + ny * p.v * scale]; });
-    let d = `M${P[0][0]} ${P[0][1]}`;
-    for (const p of P) d += `L${p[2].toFixed(1)} ${p[3].toFixed(1)}`;
-    d += `L${P[P.length - 1][0]} ${P[P.length - 1][1]}Z`;
-    g.appendChild(el('path', { d, fill: C.diag, 'fill-opacity': 0.14, stroke: C.diag, 'stroke-width': 1.6, 'stroke-linejoin': 'round', 'pointer-events': 'none' }));
+    // (as the diagrams: [x, y, base x, base y] for each point, split where it crosses zero, blue + and red -)
+    const P = pts.map(p => { const [bx, by] = toScreen(a.x + c * p.x, a.y + s * p.x); return [bx + nx * p.v * scale, by + ny * p.v * scale, bx, by]; });
+    for (const run of signRuns(P, pts.map(p => p.v), peak * 1e-6)) {
+      let d = `M${run.pts[0][2]} ${run.pts[0][3]}`;
+      for (const p of run.pts) d += `L${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
+      d += `L${run.pts[run.pts.length - 1][2]} ${run.pts[run.pts.length - 1][3]}Z`;
+      const col = run.v > 0 ? C.t : C.c;
+      g.appendChild(el('path', { d, fill: col, 'fill-opacity': 0.14, stroke: col, 'stroke-width': 1.6, 'stroke-linejoin': 'round', 'pointer-events': 'none' }));
+    }
   }
   // largest positive and negative ordinate
   const mark = (e, below) => {
     if (!Number.isFinite(e.v) || Math.abs(e.v) < 1e-9) return;
     const mb = memberById(e.mb), { a, c, s } = memberFrame(mb), [nx, ny] = inflNormal(mb), [bx, by] = toScreen(a.x + c * e.x, a.y + s * e.x);
     const tx = bx + nx * e.v * scale, ty = by + ny * e.v * scale;
-    g.appendChild(el('circle', { cx: tx, cy: ty, r: 3, fill: C.diag }));
-    g.appendChild(el('text', { x: tx + 5, y: ty + (below ? 14 : -6), class: 'lbl-diag', style: 'font-weight:600' }, inflFmt(t, e.v)));
+    g.appendChild(el('circle', { cx: tx, cy: ty, r: 3, fill: e.v > 0 ? C.t : C.c }));
+    g.appendChild(el('text', { x: tx + 5, y: ty + (below ? 14 : -6), class: e.v > 0 ? 'lbl-t' : 'lbl-c', style: 'font-weight:600' }, inflFmt(t, e.v)));
   };
   mark(res.max, false); if (res.min.v < 0 && (res.min.mb !== res.max.mb || Math.abs(res.min.x - res.max.x) > 1e-9)) mark(res.min, true);
   drawTrain(g, C, scale); // the load train at its governing position, when it is switched on
@@ -12696,13 +12725,13 @@ function drawInfluence(g, C) {
   if (t.kind === 'reaction') {
     const n = nodeById(t.node); if (!n) return;
     const [sx, sy] = toScreen(n.x, n.y);
-    g.appendChild(el('circle', { cx: sx, cy: sy, r: 9, fill: 'none', stroke: C.c, 'stroke-width': 2.2 }));
-    g.appendChild(el('text', { x: sx + 12, y: sy + 26, class: 'lbl-c', style: 'font-weight:600' }, `IL ${INFL_Q[t.q]}, node ${t.node}`));
+    g.appendChild(el('circle', { cx: sx, cy: sy, r: 9, fill: 'none', stroke: C.accent, 'stroke-width': 2.2 }));
+    g.appendChild(el('text', { x: sx + 12, y: sy + 26, class: 'lbl-sel', style: 'font-weight:600' }, `IL ${INFL_Q[t.q]}, node ${t.node}`));
   } else {
     const mb = memberById(t.member); if (!mb) return;
     const { a, c, s } = memberFrame(mb), [sx, sy] = toScreen(a.x + c * t.x, a.y + s * t.x), [nx, ny] = inflNormal(mb);
-    g.appendChild(el('line', { x1: sx - nx * 12, y1: sy - ny * 12, x2: sx + nx * 12, y2: sy + ny * 12, stroke: C.c, 'stroke-width': 2.4 }));
-    g.appendChild(el('text', { x: sx + 6, y: sy - ny * 14 + (ny > 0 ? 10 : 18), class: 'lbl-c', style: 'font-weight:600' }, `IL ${t.q}`));
+    g.appendChild(el('line', { x1: sx - nx * 12, y1: sy - ny * 12, x2: sx + nx * 12, y2: sy + ny * 12, stroke: C.accent, 'stroke-width': 2.4 }));
+    g.appendChild(el('text', { x: sx + 6, y: sy - ny * 14 + (ny > 0 ? 10 : 18), class: 'lbl-sel', style: 'font-weight:600' }, `IL ${t.q}`));
   }
 }
 // click in the Influence view: a support gives a reaction line, a point on a member a section line
@@ -12735,18 +12764,18 @@ const sameInfl = (a, b) => (!a || !b ? !a && !b : a.kind === b.kind && a.q === b
 function drawInflHover(g, C) {
   const t = st.inflHover;
   if (!t || !st.mouse || st.drag || st.view !== 'influence' || sameInfl(t, st.infl)) return;
-  const ghost = { stroke: C.c, 'stroke-dasharray': '4 3', opacity: 0.75, 'pointer-events': 'none' };
+  const ghost = { stroke: C.accent, 'stroke-dasharray': '4 3', opacity: 0.75, 'pointer-events': 'none' };
   if (t.kind === 'reaction') {
     const n = nodeById(t.node); if (!n) return;
     const [sx, sy] = toScreen(n.x, n.y);
     g.appendChild(el('circle', { cx: sx, cy: sy, r: 9, fill: 'none', 'stroke-width': 2.2, ...ghost }));
-    g.appendChild(el('text', { x: sx, y: sy - 16, 'text-anchor': 'middle', class: 'lbl-c', opacity: 0.75 }, `IL ${INFL_Q[t.q]}, node ${t.node}`));
+    g.appendChild(el('text', { x: sx, y: sy - 16, 'text-anchor': 'middle', class: 'lbl-sel', opacity: 0.75 }, `IL ${INFL_Q[t.q]}, node ${t.node}`));
   } else {
     const mb = memberById(t.member); if (!mb) return;
     const { a, c, s } = memberFrame(mb), [sx, sy] = toScreen(a.x + c * t.x, a.y + s * t.x), [nx, ny] = inflNormal(mb);
     g.appendChild(el('line', { x1: sx - nx * 14, y1: sy - ny * 14, x2: sx + nx * 14, y2: sy + ny * 14, 'stroke-width': 2.4, ...ghost }));
-    g.appendChild(el('circle', { cx: sx, cy: sy, r: 3, fill: C.c, opacity: 0.75, 'pointer-events': 'none' }));
-    g.appendChild(el('text', { x: sx, y: sy - 20, 'text-anchor': 'middle', class: 'lbl-c', opacity: 0.75 }, `IL ${t.q} · ${fLen(t.x)} from node ${mb.i}`));
+    g.appendChild(el('circle', { cx: sx, cy: sy, r: 3, fill: C.accent, opacity: 0.75, 'pointer-events': 'none' }));
+    g.appendChild(el('text', { x: sx, y: sy - 20, 'text-anchor': 'middle', class: 'lbl-sel', opacity: 0.75 }, `IL ${t.q} · ${fLen(t.x)} from node ${mb.i}`));
   }
 }
 // put the section for a section line at the point of a member under the cursor
@@ -16775,7 +16804,7 @@ function svgPictureText() {
   const style = document.createElementNS(SVGNS, 'style');
   style.textContent = `text { font-family: "IBM Plex Mono", Consolas, "Courier New", monospace; font-size: 11px; fill: ${v('--ink')}; paint-order: stroke; stroke: #ffffff; stroke-width: 3px; }
 .lbl-load { fill: ${v('--load')}; } .lbl-sup { fill: ${v('--support')}; } .lbl-diag { fill: ${v('--diagram')}; }
-.lbl-t { fill: ${v('--tension')}; } .lbl-c { fill: ${v('--compression')}; } .lbl-id { fill: ${v('--muted')}; font-size: 10px; }`;
+.lbl-t { fill: ${v('--tension')}; } .lbl-c { fill: ${v('--compression')}; } .lbl-id { fill: ${v('--muted')}; font-size: 10px; } .lbl-sel { fill: ${v('--select')}; }`;
   const bg = document.createElementNS(SVGNS, 'rect');
   bg.setAttribute('width', w); bg.setAttribute('height', h); bg.setAttribute('fill', '#ffffff');
   const caption = document.createElementNS(SVGNS, 'text');
@@ -17297,10 +17326,10 @@ function jointFBD(R, jt, unknowns, U) {
     const P = r => [cx + r * dx, cy + r * dy];
     s.push(`<line x1="${cx}" y1="${cy}" x2="${P(30)[0]}" y2="${P(30)[1]}" stroke="var(--muted)" stroke-width="5" stroke-linecap="round" opacity=".45"/>`);
     if (zero) s.push(`<line x1="${P(34)[0]}" y1="${P(34)[1]}" x2="${P(64)[0]}" y2="${P(64)[1]}" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="3 3"/>`);
-    else if (isUnk || v > 0) s.push(jArrow(...P(34), ...P(68), isUnk ? 'var(--accent)' : 'var(--tension)'));
+    else if (isUnk || v > 0) s.push(jArrow(...P(34), ...P(68), isUnk ? 'var(--select)' : 'var(--tension)'));
     else s.push(jArrow(...P(68), ...P(34), 'var(--compression)'));
     const [lx, ly] = P(84);
-    s.push(isUnk ? txt(lx, ly, jSym(R, key, true), 'var(--accent)', true)
+    s.push(isUnk ? txt(lx, ly, jSym(R, key, true), 'var(--select)', true)
       : zero ? txt(lx, ly, '0', 'var(--muted)') : txt(lx, ly, `${jfmt(Math.abs(v) * U.F)} ${v > 0 ? 'T' : 'C'}`, v > 0 ? 'var(--tension)' : 'var(--compression)'));
   }
   // a load or reaction is drawn starting at the joint, or ending at it when that way would run along a member
@@ -17315,7 +17344,7 @@ function jointFBD(R, jt, unknowns, U) {
   for (const rr of jt.reactions) {
     const isUnk = unk.has(rr.key), v = R.values.get(rr.key), sg = isUnk || v >= 0 ? 1 : -1;
     if (!isUnk && Math.abs(v * U.F) < 1e-9) continue;
-    force(rr.dx * sg, rr.dy * sg, isUnk ? 'var(--accent)' : 'var(--support)', isUnk ? jSym(R, rr.key, true) : jfmt(Math.abs(v) * U.F));
+    force(rr.dx * sg, rr.dy * sg, isUnk ? 'var(--select)' : 'var(--support)', isUnk ? jSym(R, rr.key, true) : jfmt(Math.abs(v) * U.F));
   }
   s.push(`<circle cx="${cx}" cy="${cy}" r="5" fill="var(--ink)"/>`);
   return `<svg class="jt-svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Free-body diagram of joint ${jt.id}">${s.join('')}</svg>`;
@@ -17351,7 +17380,7 @@ function trussOverview(R, U) {
   }
   R.order.forEach((id, k) => {
     const jt = J.get(id), px = X(jt.x) + 11, py = Y(jt.y) + 12;
-    s.push(`<g data-jump="${k + 1}" style="cursor:pointer"><title>Go to step ${k + 1}: joint ${id}</title><circle cx="${px}" cy="${py}" r="9" fill="var(--accent)"/><text x="${px}" y="${py + 3.5}" text-anchor="middle" fill="var(--panel)" style="stroke:none" font-size="9.5" font-weight="700" pointer-events="none">${k + 1}</text></g>`);
+    s.push(`<g data-jump="${k + 1}" style="cursor:pointer"><title>Go to step ${k + 1}: joint ${id}</title><circle cx="${px}" cy="${py}" r="9" fill="var(--ink)"/><text x="${px}" y="${py + 3.5}" text-anchor="middle" fill="var(--panel)" style="stroke:none" font-size="9.5" font-weight="700" pointer-events="none">${k + 1}</text></g>`);
   });
   return `<svg id="jt-overview" class="jt-svg" viewBox="0 0 ${W} ${H.toFixed(0)}" width="${W}" height="${H.toFixed(0)}" style="scroll-margin-top:8px" role="img" aria-label="The truss with its member forces">${s.join('')}</svg>`;
 }
@@ -17383,7 +17412,7 @@ function jointsHTML() {
   // the truss and the order of the joints
   h += trussOverview(R, U);
   h += `<p class="jt-legend"><b class="t">Blue</b>: tension, <b class="c">red</b>: compression, dashed: zero-force. Small gray numbers are member numbers.
-  The numbers in blue circles are the order the joints are solved in below: click one to go to that step.</p>`;
+  The numbers in dark circles are the order the joints are solved in below: click one to go to that step.</p>`;
 
   let sec = 2;
   // 2. reactions
@@ -17500,12 +17529,12 @@ function sectionOverview(R, sec) {
   for (const m of R.members) {
     const a = J.get(m.i), b = J.get(m.j), isCut = cut.has(m.id), faded = split && !isCut && !(keepSet.has(m.i) && keepSet.has(m.j));
     const xy = `x1="${v.X(a.x)}" y1="${v.Y(a.y)}" x2="${v.X(b.x)}" y2="${v.Y(b.y)}"`;
-    s.push(`<line ${xy} stroke="${isCut ? 'var(--accent)' : 'var(--ink)'}" stroke-width="${isCut ? 4 : 2}"${faded ? ' opacity=".28"' : ''}/>`);
+    s.push(`<line ${xy} stroke="${isCut ? 'var(--select)' : 'var(--ink)'}" stroke-width="${isCut ? 4 : 2}"${faded ? ' opacity=".28"' : ''}/>`);
     s.push(`<line ${xy} stroke="transparent" stroke-width="14" data-mid="${m.id}"><title>Member ${m.id}: click to ${isCut ? 'take it out of' : 'add it to'} the cut</title></line>`);
   }
   for (const m of R.members) {
     const a = J.get(m.i), b = J.get(m.j);
-    s.push(svgText((v.X(a.x) + v.X(b.x)) / 2, (v.Y(a.y) + v.Y(b.y)) / 2 + 4, m.id, cut.has(m.id) ? 'var(--accent)' : 'var(--muted)', 9.5, cut.has(m.id)).replace('<text', '<text pointer-events="none"'));
+    s.push(svgText((v.X(a.x) + v.X(b.x)) / 2, (v.Y(a.y) + v.Y(b.y)) / 2 + 4, m.id, cut.has(m.id) ? 'var(--select)' : 'var(--muted)', 9.5, cut.has(m.id)).replace('<text', '<text pointer-events="none"'));
   }
   for (const jt of R.joints) {
     const px = v.X(jt.x), py = v.Y(jt.y), faded = split && !keepSet.has(jt.id) ? ' opacity=".35"' : '';
@@ -17518,14 +17547,14 @@ function sectionOverview(R, sec) {
   // the points moments are taken about that aren't joints
   for (const eq of R.eqs || []) if (eq.about && eq.about.name) {
     const px = v.X(eq.about.point[0]), py = v.Y(eq.about.point[1]);
-    s.push(`<circle cx="${px}" cy="${py}" r="5" fill="none" stroke="var(--accent)" stroke-width="1.5"/><line x1="${px - 7}" y1="${py}" x2="${px + 7}" y2="${py}" stroke="var(--accent)"/><line x1="${px}" y1="${py - 7}" x2="${px}" y2="${py + 7}" stroke="var(--accent)"/>`);
-    s.push(svgText(px + 14, py - 8, eq.about.name, 'var(--accent)', 11, true));
+    s.push(`<circle cx="${px}" cy="${py}" r="5" fill="none" stroke="var(--select)" stroke-width="1.5"/><line x1="${px - 7}" y1="${py}" x2="${px + 7}" y2="${py}" stroke="var(--select)"/><line x1="${px}" y1="${py - 7}" x2="${px}" y2="${py + 7}" stroke="var(--select)"/>`);
+    s.push(svgText(px + 14, py - 8, eq.about.name, 'var(--select)', 11, true));
   }
   if (sec.line) {
     const [a, b] = sec.line;
-    s.push(`<line x1="${v.X(a[0])}" y1="${v.Y(a[1])}" x2="${v.X(b[0])}" y2="${v.Y(b[1])}" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="7 5" pointer-events="none"/>`);
+    s.push(`<line x1="${v.X(a[0])}" y1="${v.Y(a[1])}" x2="${v.X(b[0])}" y2="${v.Y(b[1])}" stroke="var(--select)" stroke-width="1.5" stroke-dasharray="7 5" pointer-events="none"/>`);
   }
-  s.push('<line id="sec-drag" x1="0" y1="0" x2="0" y2="0" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="7 5" visibility="hidden" pointer-events="none"/>');
+  s.push('<line id="sec-drag" x1="0" y1="0" x2="0" y2="0" stroke="var(--select)" stroke-width="1.5" stroke-dasharray="7 5" visibility="hidden" pointer-events="none"/>');
   return `<svg id="sec-svg" class="jt-svg" viewBox="0 0 ${W} ${v.H.toFixed(0)}" width="${W}" height="${v.H.toFixed(0)}" style="touch-action:none" role="img" aria-label="The truss: drag across it to cut it">${s.join('')}</svg>`;
 }
 // free-body diagram of the kept side: its members, the cut members' forces (pulling, as tension is assumed),
@@ -17570,9 +17599,9 @@ function sectionFBD(R, U) {
   for (const st_ of stubs) {
     const { f } = st_, x1 = v.X(f.x), y1 = v.Y(f.y), x2 = v.X(st_.x), y2 = v.Y(st_.y), dx = f.dx, dy = -f.dy;
     s.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--ink)" stroke-width="2"/>`);
-    s.push(`<line x1="${x2 - 9 * dy}" y1="${y2 + 9 * dx}" x2="${x2 + 9 * dy}" y2="${y2 - 9 * dx}" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="3 2"/>`);
-    s.push(jArrow(x2 + 4 * dx, y2 + 4 * dy, x2 + 40 * dx, y2 + 40 * dy, 'var(--accent)', 2));
-    tipLabel(x2 + 40 * dx, y2 + 40 * dy, dx, dy, jSym(R, f.key, true), 'var(--accent)');
+    s.push(`<line x1="${x2 - 9 * dy}" y1="${y2 + 9 * dx}" x2="${x2 + 9 * dy}" y2="${y2 - 9 * dx}" stroke="var(--select)" stroke-width="1.5" stroke-dasharray="3 2"/>`);
+    s.push(jArrow(x2 + 4 * dx, y2 + 4 * dy, x2 + 40 * dx, y2 + 40 * dy, 'var(--select)', 2));
+    tipLabel(x2 + 40 * dx, y2 + 40 * dy, dx, dy, jSym(R, f.key, true), 'var(--select)');
   }
   const arrowAt = (x, y, fx, fy, col, label) => {
     const mag = Math.hypot(fx, fy);
@@ -17589,7 +17618,7 @@ function sectionFBD(R, U) {
     const val = R.values.get(f.key), unk = R.unknowns.includes(f.key);
     if (!unk && Math.abs(val * U.F) < 1e-9) continue;
     const sg = unk || val >= 0 ? 1 : -1;
-    arrowAt(f.x, f.y, f.dx * sg, f.dy * sg, unk ? 'var(--accent)' : 'var(--support)', unk ? jSym(R, f.key, true) : jfmt(Math.abs(val) * U.F));
+    arrowAt(f.x, f.y, f.dx * sg, f.dy * sg, unk ? 'var(--select)' : 'var(--support)', unk ? jSym(R, f.key, true) : jfmt(Math.abs(val) * U.F));
   }
   for (const jt of R.joints) {
     if (!side.has(jt.id)) continue;
@@ -17601,15 +17630,15 @@ function sectionFBD(R, U) {
     const P = eq.about.point;
     if (near(P)) {
       const px = v.X(P[0]), py = v.Y(P[1]);
-      s.push(`<circle cx="${px}" cy="${py}" r="5" fill="none" stroke="var(--accent)" stroke-width="1.5"/>`);
-      s.push(svgText(px + 14, py - 8, eq.about.name, 'var(--accent)', 11, true));
+      s.push(`<circle cx="${px}" cy="${py}" r="5" fill="none" stroke="var(--select)" stroke-width="1.5"/>`);
+      s.push(svgText(px + 14, py - 8, eq.about.name, 'var(--select)', 11, true));
       continue;
     }
     // off the drawing: an arrow from the middle of the free body towards it, stopped at the edge
     const cx = W / 2, cy = v.H / 2, tx = v.X(P[0]) - cx, ty = v.Y(P[1]) - cy, len = Math.hypot(tx, ty);
     const k = Math.min((W / 2 - 18) / Math.abs(tx || 1e-9), (v.H / 2 - 18) / Math.abs(ty || 1e-9)), ex = cx + tx * k, ey = cy + ty * k;
-    s.push(jArrow(ex - 30 * tx / len, ey - 30 * ty / len, ex, ey, 'var(--accent)', 1.5));
-    s.push(svgText(ex - 30 * tx / len, ey - 30 * ty / len - 8, `to ${eq.about.name}`, 'var(--accent)', 11, true));
+    s.push(jArrow(ex - 30 * tx / len, ey - 30 * ty / len, ex, ey, 'var(--select)', 1.5));
+    s.push(svgText(ex - 30 * tx / len, ey - 30 * ty / len - 8, `to ${eq.about.name}`, 'var(--select)', 11, true));
   }
   return `<svg class="jt-svg" viewBox="0 0 ${W} ${v.H.toFixed(0)}" width="${W}" height="${v.H.toFixed(0)}" role="img" aria-label="Free-body diagram of the kept side">${s.join('')}</svg>`;
 }
@@ -18059,7 +18088,7 @@ function beamAxisSVG(R, ticks, ya, cut = null) {
   }
   if (cut != null) {
     const x = X(cut);
-    h += `<line x1="${svgNum(x)}" y1="${ya - 5}" x2="${svgNum(x)}" y2="${ya + 5}" class="bs-axk n" style="stroke:var(--accent)"/><text x="${svgNum(x)}" y="${ya - 9}" text-anchor="middle" class="bs-axt" style="fill:var(--accent);font-size:13px">x</text>`;
+    h += `<line x1="${svgNum(x)}" y1="${ya - 5}" x2="${svgNum(x)}" y2="${ya + 5}" class="bs-axk n" style="stroke:var(--select)"/><text x="${svgNum(x)}" y="${ya - 9}" text-anchor="middle" class="bs-axt" style="fill:var(--select);font-size:13px">x</text>`;
   }
   return h;
 }
@@ -18470,14 +18499,14 @@ function beamHTML() {
     </div>
   </section>
   <section class="bs-sec" data-part="sketch"><h3>Loading and supports</h3>${beamSketchSVG(R)}
-    <p class="bs-foot"><span style="color:var(--load);font-weight:600">Red</span>: applied loads (factored). <span style="color:var(--support);font-weight:600">Green</span>: reactions${R.mode === 'frame' ? ', and the forces from the rest of the frame where members join' : ''}.</p></section>
+    <p class="bs-foot"><span style="color:var(--load);font-weight:600">Orange</span>: applied loads (factored). <span style="color:var(--support);font-weight:600">Green</span>: reactions${R.mode === 'frame' ? ', and the forces from the rest of the frame where members join' : ''}.</p></section>
   <section class="bs-sec" data-part="summary"><h3>Results summary</h3><div class="bs-cards">
-    ${card('c-v', 'Max shear |V|', `${qFmt(Vq, vMax.v)} <small>${unit('force')}</small>`, at(vMax.s))}
-    ${card('c-m', 'Max sagging moment', mPos.v > 1e-9 ? `${qFmt(Mq, mPos.v)} <small>${unit('moment')}</small>` : '—', mPos.v > 1e-9 ? at(mPos.s) : 'no sagging moment')}
-    ${card('c-mn', 'Max hogging moment', mNeg.v < -1e-9 ? `${qFmt(Mq, mNeg.v)} <small>${unit('moment')}</small>` : '—', mNeg.v < -1e-9 ? at(mNeg.s) : 'no hogging moment')}
-    ${card('c-d', 'Max deflection', `${qFmt(Dq, dMax.v)} <small>${unit('disp')}</small>`, `${at(dMax.s)}${ratio ? ` · ${ratio}` : ''}`)}
-    ${hasN ? card('c-n', 'Max axial force', `${qFmt(Nq, nMax.v)} <small>${unit('force')}</small>`, `${nMax.v > 0 ? 'tension' : 'compression'} ${at(nMax.s)}`) : ''}
-    ${sMax && sMax.v > 0 ? card('c-s', 'Max bending stress', `${fmtN(toU('stress', sMax.v))} <small>${unit('stress')}</small>`, `σ = M·c / I ${at(sMax.s)}`) : ''}
+    ${card('', 'Max shear |V|', `${qFmt(Vq, vMax.v)} <small>${unit('force')}</small>`, at(vMax.s))}
+    ${card(mPos.v > 1e-9 ? 'c-pos' : '', 'Max sagging moment', mPos.v > 1e-9 ? `${qFmt(Mq, mPos.v)} <small>${unit('moment')}</small>` : '—', mPos.v > 1e-9 ? at(mPos.s) : 'no sagging moment')}
+    ${card(mNeg.v < -1e-9 ? 'c-neg' : '', 'Max hogging moment', mNeg.v < -1e-9 ? `${qFmt(Mq, mNeg.v)} <small>${unit('moment')}</small>` : '—', mNeg.v < -1e-9 ? at(mNeg.s) : 'no hogging moment')}
+    ${card(dMax.v > 1e-12 ? 'c-pos' : dMax.v < -1e-12 ? 'c-neg' : '', 'Max deflection', `${qFmt(Dq, dMax.v)} <small>${unit('disp')}</small>`, `${at(dMax.s)}${ratio ? ` · ${ratio}` : ''}`)}
+    ${hasN ? card(nMax.v > 0 ? 'c-pos' : 'c-neg', 'Max axial force', `${qFmt(Nq, nMax.v)} <small>${unit('force')}</small>`, `${nMax.v > 0 ? 'tension' : 'compression'} ${at(nMax.s)}`) : ''}
+    ${sMax && sMax.v > 0 ? card('', 'Max bending stress', `${fmtN(toU('stress', sMax.v))} <small>${unit('stress')}</small>`, `σ = M·c / I ${at(sMax.s)}`) : ''}
   </div></section>` + beamChecksHTML(R, ch, mats);
   // reactions (or, in the frame, the forces on the beam from supports and joining members)
   const rows = R.joints.filter(j => j.supported || (R.mode === 'frame' && j.joins));
@@ -18963,7 +18992,7 @@ const svgName = n => String(n).replace(/<\/?i>/g, '').replace(/<sub>(.*?)<\/sub>
 // Positions here are in display length units (x); LF converts meters to them.
 function handFBD(R, g, pointF, pointC, dls, LF, axTicks) {
   const X = x => beamX(R, x / LF), xc = (g.xa + g.xb) / 2, xr = X(xc), x0 = X(0);
-  const yb = 92, ya = yb + 86, H = ya + 40, LC = 'var(--load)', SC = 'var(--support)', IC = 'var(--accent)';
+  const yb = 92, ya = yb + 86, H = ya + 40, LC = 'var(--load)', SC = 'var(--support)', IC = 'var(--select)';
   const head = (x, y, dx, dy, col) => { const L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L; return `<polygon points="${svgNum(x)},${svgNum(y)} ${svgNum(x - ux * 9 - uy * 4.5)},${svgNum(y - uy * 9 + ux * 4.5)} ${svgNum(x - ux * 9 + uy * 4.5)},${svgNum(y - uy * 9 - ux * 4.5)}" style="fill:${col}"/>`; };
   const arr = (x1, y1, x2, y2, col, w = 1.8) => `<line x1="${svgNum(x1)}" y1="${svgNum(y1)}" x2="${svgNum(x2 - (x2 - x1) / (Math.hypot(x2 - x1, y2 - y1) || 1) * 5)}" y2="${svgNum(y2 - (y2 - y1) / (Math.hypot(x2 - x1, y2 - y1) || 1) * 5)}" style="stroke:${col};stroke-width:${w}"/>` + head(x2, y2, x2 - x1, y2 - y1, col);
   const lab = (x, y, txt, col, anchor = 'middle') => `<text x="${svgNum(x)}" y="${svgNum(y)}" text-anchor="${anchor}" class="hc-fv" style="fill:${col}">${txt}</text>`;
