@@ -171,8 +171,10 @@ main { display: grid; grid-template-columns: auto 1fr 330px; min-height: 0; }
 .optbar .ob-f #ob-ncopy { width: 56px; }
 .optbar .chk { color: var(--ink); white-space: nowrap; }
 .optbar .ob-hint { flex: 1 1 0; min-width: 0; /* fills what room is left; never makes the bar wrap */ color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.optbar .ob-where { margin-left: -8px; color: var(--muted); font-size: 12px; white-space: nowrap; } /* the selection bar: what it is, after its name */
 @media (max-width: 560px) { /* phones: the fields only (the tool's name is lit in the toolbar) */
-  .optbar { gap: 4px 8px; padding: 4px 8px; } .optbar .ob-hint, .optbar .ob-name, .optbar .ob-ms { display: none; } /* material and section: set in Properties */
+  .optbar { gap: 4px 8px; padding: 4px 8px; } .optbar .ob-hint, .optbar .ob-name, .optbar .ob-ms, .optbar .ob-where { display: none; } /* material and section: set in Properties */
+  .optbar .ob-name.ob-sname { display: inline; } /* (but what is selected keeps its name) */
   .optbar .ob-f input, .optbar #ob-len, .optbar #ob-ang { width: 60px; } .optbar select { max-width: 110px; }
 }
 /* short windows: slightly smaller tool buttons, so the bar fits without scrolling */
@@ -11254,9 +11256,67 @@ const dimBarHTML = () => `<b class="ob-name">Dimension</b>` + obSeg('dimKind', [
 const nodeBarHTML = () => `<b class="ob-name">Node</b>` + obBox('data-nt="x"', 'ob-nx', 'x', unit('len')) + obBox('data-nt="y"', 'ob-ny', 'y', unit('len'))
   + `<label class="chk" title="x and y measured from the last node placed (or the one selected), as @ when typing"><input type="checkbox" data-nrel ${st.nodeRel ? 'checked' : ''}> From last node</label>`
   + `<span class="ob-hint" id="ob-nhint">Type x and y and press Enter, or click on the drawing</span>`;
-// the bar's mode: a command under way, else the tool
-const optBarMode = () => (st.xcmd ? 'xcmd' : ['member', 'dim', 'node'].includes(st.tool) || TOOL_FIELDS[st.tool] ? st.tool : null);
+// The Select tool: the main values of what is selected, kept in step with Properties (which has the rest): a node's
+// x, y and support; a member's material and section; a load picked on the drawing, its values. With several
+// selected, what they share ("(differ)" where they do not). Each field is the Properties field its data-prop names,
+// and is changed the same way (editSelection), as one undo step.
+const SUPPORT_PRESETS = { free: ['free', 'free', 'free'], pin: ['fixed', 'fixed', 'free'], roller: ['free', 'fixed', 'free'], fixed: ['fixed', 'fixed', 'fixed'] };
+const supportPreset = sp => Object.keys(SUPPORT_PRESETS).find(k => SUPPORT_PRESETS[k].join() === [sp.x, sp.y, sp.r].join()) || '';
+const selBarOn = () => !st.xcmd && !st.paste && (st.tool === 'select' || st.tool === 'box') && st.view !== 'influence' && (st.sel.nodes.size > 0 || st.sel.members.size > 0);
+const SB_DIFFER = {};
+function selBarHTML() {
+  const nodes = [...st.sel.nodes].map(nodeById).filter(Boolean), mbs = [...st.sel.members].map(memberById).filter(Boolean);
+  const cs = editCaseId(), CL = caseLoads(cs) || { nodes: {}, members: {} }, csName = (st.model.cases.find(c => c.id === cs) || {}).name || '';
+  const same = (list, fn) => (list.every(x => fn(x) === fn(list[0])) ? fn(list[0]) : SB_DIFFER);
+  const hint = '<span class="ob-hint">Enter applies. The rest is in Properties</span>';
+  // a load value: a number or a formula of load parameters, as in Properties
+  const box = (prop, label, q, o, k) => `<label class="ob-f" for="sb-${prop}">${label}${qin(`sb-${prop}`, q, o, k).replace('<input ', `<input data-prop="${prop}" `)}<span class="unit">${q === 'none' ? 'rad' : unit(q)}</span></label>`;
+  const pick = (prop, label, opts, cur) => `<label class="ob-f">${label}<select data-prop="${prop}">${cur === SB_DIFFER ? '<option value="" selected disabled>(differ)</option>' : ''}`
+    + opts.map(([v, l, off]) => `<option value="${v}"${cur !== SB_DIFFER && String(v) === String(cur ?? '') ? ' selected' : ''}${off ? ' disabled' : ''}>${esc(l)}</option>`).join('') + '</select></label>';
+  const name = (what, where) => `<b class="ob-name ob-sname">${what}</b>${where ? `<span class="ob-where">${where}</span>` : ''}`;
+  // a load picked on the drawing (its node or member is the one selected): its values
+  const fl = st.focusLoad;
+  if (fl && nodes.length + mbs.length === 1) {
+    const dirWords = d => (d === 'local' ? ' · member axes' : d === 'proj' ? ' · projected' : '');
+    if (fl.owner === 'node' && nodes.length) {
+      const L = CL.nodes[fl.id] || {}, at = `node ${fl.id} · ${esc(csName)}`;
+      if (fl.kind === 'nodal') return name('Nodal force', at) + box('l-fx', 'Fx', 'force', L, 'fx') + box('l-fy', 'Fy', 'force', L, 'fy') + hint;
+      if (fl.kind === 'moment') return name('Nodal moment', at) + box('l-mz', 'Mz', 'moment', L, 'mz') + hint;
+      if (fl.kind === 'disp') return name('Settlement', at) + box('d-dx', 'dx', 'disp', L.disp, 'dx') + box('d-dy', 'dy', 'disp', L.disp, 'dy') + box('d-rz', 'rz', 'none', L.disp, 'rz') + hint;
+    }
+    if (fl.owner === 'member' && mbs.length) {
+      const L = CL.members[fl.id] || {}, at = d => `member ${fl.id} · ${esc(csName)}${dirWords(d)}`, it = fl.cs === cs && loadItem(fl);
+      if (fl.kind === 'dist' && L.uniform && (L.uniform.qx || L.uniform.qy)) return name('Uniform load', at(L.uniform.dir)) + box('u-qx', 'qx', 'dist', L.uniform, 'qx') + box('u-qy', 'qy', 'dist', L.uniform, 'qy') + hint;
+      if (fl.kind === 'dist' && L.linear) return name('Linear load', at(L.linear.dir)) + box('li-qx1', 'qx start', 'dist', L.linear, 'qx1') + box('li-qy1', 'qy start', 'dist', L.linear, 'qy1')
+        + box('li-qx2', 'qx end', 'dist', L.linear, 'qx2') + box('li-qy2', 'qy end', 'dist', L.linear, 'qy2') + hint;
+      if (fl.kind === 'thermal' && L.thermal) return name('Temperature change', at()) + box('t-top', 'Top face', 'temp', L.thermal, 'top') + box('t-bot', 'Bottom face', 'temp', L.thermal, 'bottom') + hint;
+      if (it && fl.kind === 'point') { const p = `pt-${fl.i}-`;
+        return name('Point load', at(it.dir)) + box(p + 'pos', 'At', 'len', it, 'pos') + box(p + 'fx', 'Fx', 'force', it, 'fx') + box(p + 'fy', 'Fy', 'force', it, 'fy') + box(p + 'm', 'M', 'moment', it, 'm') + hint; }
+      if (it && fl.kind === 'partial') { const p = `pa-${fl.i}-`;
+        return name('Partial load', at(it.dir)) + box(p + 'a', 'From', 'len', it, 'a') + box(p + 'b', 'To', 'len', it, 'b') + box(p + 'qx1', 'qx start', 'dist', it, 'qx1')
+          + box(p + 'qy1', 'qy start', 'dist', it, 'qy1') + box(p + 'qx2', 'qx end', 'dist', it, 'qx2') + box(p + 'qy2', 'qy end', 'dist', it, 'qy2') + hint; }
+    }
+  }
+  let h = '';
+  if (nodes.length) {
+    const n = nodes[0], multi = nodes.length > 1, sp = same(nodes, x => supportPreset(x.support)), u = unit('len');
+    const xy = (k, v) => `<label class="ob-f" for="sb-n-${k}">${k}<input type="text" inputmode="decimal" id="sb-n-${k}" data-prop="n-${k}" value="${uv('len', v)}" autocomplete="off" spellcheck="false"><span class="unit">${u}</span></label>`;
+    h += name(multi ? `${nodes.length} nodes` : `Node ${n.id}`) + (multi ? '' : xy('x', n.x) + xy('y', n.y))
+      + pick('sup', 'Support', [['free', 'Free'], ['pin', 'Pinned'], ['roller', 'Roller'], ['fixed', 'Fixed'], ...(sp === '' ? [['', 'Other (see Properties)', true]] : [])], sp);
+  }
+  if (mbs.length) {
+    const mb = mbs[0], multi = mbs.length > 1, M = st.model;
+    const kind = x => (x.tensionOnly ? 'cable' : x.hingeI && x.hingeJ ? 'truss' : 'frame');
+    h += name(multi ? `${mbs.length} members` : `Member ${mb.id}`, multi ? '' : `${MEMBER_KINDS[kind(mb)]} · ${fLen(memberFrame(mb).L)}`)
+      + pick('m-mat', 'Material', [['', '— none —'], ...M.materials.map(x => [x.id, x.name])], same(mbs, x => x.material))
+      + pick('m-sec', 'Section', [['', '— none —'], ...M.sections.map(x => [x.id, x.name])], same(mbs, x => x.section));
+  }
+  return h + hint;
+}
+// the bar's mode: a command under way, else the tool, else what is selected
+const optBarMode = () => (st.xcmd ? 'xcmd' : ['member', 'dim', 'node'].includes(st.tool) || TOOL_FIELDS[st.tool] ? st.tool : selBarOn() ? 'sel' : null);
 function optBarHTML(tool) {
+  if (tool === 'sel') return selBarHTML();
   if (tool === 'member') return memberBarHTML();
   if (tool === 'xcmd') return xcmdBarHTML();
   if (tool === 'dim') return dimBarHTML();
@@ -11315,6 +11375,7 @@ function renderOptBar() {
   const ps = (m && m.params) || [], names = list => list.map(x => `${x.id}:${x.name}`).join();
   const dist = tool === 'dist' ? (D => `|${D.distDir}|${D.distShape}`)(loadDefaults()) : '';
   const key = !tool ? ''
+    : tool === 'sel' ? `sel|${selBarHTML()}` // (its values too: redrawn when they change, here or in Properties)
     : tool === 'member' ? `member|${memberVariant()}|${unit('len')}|${names(m.materials)}|${names(m.sections)}|${drawProp('material')}|${drawProp('section')}`
     : tool === 'xcmd' ? `xcmd|${X.kind}|${X.selecting}|${!!X.base}|${X.keep}|${unit('len')}|${X.kind === 'copy' && !!X.copies}`
     : tool === 'dim' ? `dim|${dimKind()}`
@@ -11368,6 +11429,7 @@ function redrawOptBar(bar, wrap, tool, key) {
   bar.dataset.key = key;
   bar.innerHTML = tool ? optBarHTML(tool) : '';
   bar.hidden = !tool;
+  bar.setAttribute('aria-label', tool === 'sel' ? 'Selection' : 'Tool settings');
   wrap.style.setProperty('--ob-h', tool ? `${bar.offsetHeight}px` : '0px'); // messages over the drawing sit below it
 }
 function saveToolValue(input) {
@@ -11411,6 +11473,12 @@ window.addEventListener('storage', e => { if (!e.key || e.key === 'frame-studio-
   const bar = $('#optbar');
   bar.addEventListener('change', e => {
     const t = e.target;
+    if (t.dataset.prop) { // the selection's values: the same as the Properties field it names
+      if (t.dataset.prop === 'sup') { const P = SUPPORT_PRESETS[t.value]; if (P) commit(() => { for (const id of st.sel.nodes) { const n = nodeById(id); if (n) n.support = { x: P[0], y: P[1], r: P[2] }; } }); }
+      else editSelection(t, t.dataset.prop);
+      if (t.tagName === 'SELECT') t.blur(); // the keys go back to the drawing
+      return;
+    }
     // boxes whose numbers go to the drawing as they are typed: nothing more to do when one is left. (A redraw here,
     // while the focus is between two boxes, would refill them from the drawing and lose a half-typed pair, x before y.)
     if (t.dataset.nt || t.dataset.xt || t.dataset.mt || t.dataset.dr || t.hasAttribute('data-copies')) return;
@@ -11508,6 +11576,11 @@ window.addEventListener('storage', e => { if (!e.key || e.key === 'frame-studio-
       if (!typedTarget()) { flash(MEMBER_TYPING_HELP, true); return; }
       placeTyped(); clear(); $('#ob-len').focus(); // the chain goes on from the new end: type the next one
       render(); return;
+    }
+    if (t.dataset.prop && t.tagName === 'INPUT') { // a selection value: Enter applies it, Esc puts it back
+      if (e.key === 'Enter') { e.preventDefault(); t.blur(); renderOptBar(); }
+      if (e.key === 'Escape') { e.stopPropagation(); t.value = t.defaultValue; t.classList.remove('bad'); t.blur(); renderOptBar(); }
+      return;
     }
     if (!t.dataset.key) return;
     if (e.key === 'Enter') t.blur(); // saves it (change), and typing goes back to the drawing
@@ -14173,7 +14246,7 @@ function panelProps() {
       The length and angle show next to the cursor. For an exact length, type it (for example 12.5) and press Enter or click: the node is placed that far toward the cursor, where the preview shows it.
       Add an angle with Tab or &lt; (12.5&lt;30, counterclockwise from horizontal; Tab switches back and forth between the length and the angle) or a slope (12.5&lt;4:12, the way the cursor points), or type Δx, Δy (12, 4). A direction on its own (&lt;30 or 4:12) and Enter locks it: click along it, or type a length.</p>
       <p class="hint"><b>Dimension:</b> pick the dimension tool (D), click two points, then click where the line goes. Press H, V or A while placing it for a horizontal, vertical or aligned dimension. Dimensions on nodes follow them when they move.</p>
-      <p class="hint"><b>Edit:</b> select a node or member (S) to set supports, hinges, material, section and loads here. Shift-click selects several at once.
+      <p class="hint"><b>Edit:</b> select a node or member (S) to set supports, hinges, material, section and loads here. Its main values (a node's x, y and support, a member's material and section, a clicked load's values) also show in the bar over the drawing. Shift-click selects several at once.
       With the box select tool (W), drag on empty space: left to right (blue) picks items fully inside, right to left (green) also picks items it touches.</p>
       <p class="hint"><b>Results:</b> the analysis runs live. Switch the view at the top to N, V, M, δ (deflection) or R (reactions) and hover a member for values.</p>
       <p class="hint"><b>Files:</b> Open reads Ftool .ftl files and TrussFrame projects. Export .ftl writes a file Ftool opens.</p>
@@ -14416,8 +14489,6 @@ function panelDims(dms) {
 // property panel edits
 panel.addEventListener('change', e => {
   const t = e.target, id = t.id, v = t.type === 'checkbox' ? t.checked : t.value, f = parseFloat(t.value) || 0;
-  const nodes = [...st.sel.nodes].map(nodeById).filter(Boolean), mbs = [...st.sel.members].map(memberById).filter(Boolean);
-  const caseId = editCaseId();
   if (st.tab === 'loads' && id.startsWith('pr-')) { onParamChange(t, v, f); return; } // the Load parameters box (Loads tab)
   if (id === 'df-on' || id === 'df-live' || id === 'df-total') { // deflection: on or off, and the limits (blank: the defaults)
     commit(() => { const d = { ...(st.model.design || {}) };
@@ -14432,7 +14503,16 @@ panel.addEventListener('change', e => {
     commit(() => { const d = { ...(st.model.design || {}) }; d.codes = { ...codesOf(), [id === 'ds-steel' ? 'steel' : 'wood']: v }; delete d.method; delete d.rules; delete d.cdFw; st.model.design = d; });
     return;
   }
-  if (st.tab === 'props' || (st.tab === 'design' && id.startsWith('md-'))) {
+  if (st.tab === 'props' || (st.tab === 'design' && id.startsWith('md-'))) editSelection(t, id);
+  else onLibraryChange(t, v, f);
+});
+// a change to what is selected, from Properties, the Design tab or the selection bar over the drawing (t: the field
+// changed; id: the Properties field it is), as one undo step
+function editSelection(t, id) {
+  const v = t.type === 'checkbox' ? t.checked : t.value, f = parseFloat(t.value) || 0;
+  const nodes = [...st.sel.nodes].map(nodeById).filter(Boolean), mbs = [...st.sel.members].map(memberById).filter(Boolean);
+  const caseId = editCaseId();
+  {
     // a load field with a formula: check it first, so a mistake changes nothing.
     // A name with no parameter yet gets one (value 1), shown in the Parameters box to set its value.
     let missing = [];
@@ -14541,8 +14621,8 @@ panel.addEventListener('change', e => {
       if (inp) { inp.scrollIntoView({ block: 'nearest' }); inp.focus(); inp.select(); }
       flash(`Added load parameter${missing.length > 1 ? 's' : ''} ${missing.join(', ')} = 1. Set ${missing.length > 1 ? 'their values' : 'its value'} here, under Load parameters (Loads tab).`);
     }
-  } else onLibraryChange(t, v, f);
-});
+  }
+}
 panel.addEventListener('click', e => {
   // an "In envelope" or "Self-weight" tick only ticks: it must not also pick that case (which redraws the panel mid-click)
   if (e.target.closest('.env-tick, .sw-tick')) return;
@@ -14559,7 +14639,7 @@ panel.addEventListener('click', e => {
     return;
   }
   if (t.dataset.preset) {
-    const P = { free: ['free', 'free', 'free'], pin: ['fixed', 'fixed', 'free'], roller: ['free', 'fixed', 'free'], fixed: ['fixed', 'fixed', 'fixed'] }[t.dataset.preset];
+    const P = SUPPORT_PRESETS[t.dataset.preset];
     commit(() => { for (const id of st.sel.nodes) { const n = nodeById(id); n.support = { x: P[0], y: P[1], r: P[2] }; } });
   } else if (t.id === 'm-del') deleteSelection();
   else if (t.id === 'm-beam') openBeam();
