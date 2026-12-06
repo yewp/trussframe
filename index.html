@@ -743,6 +743,13 @@ table.mx caption { caption-side: top; text-align: left; font-family: var(--font-
   aside::before { content: ''; position: absolute; left: 50%; top: 4px; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--line); pointer-events: none; }
   .tool { min-width: 38px; min-height: 38px; }
 }
+/* a phone 360 px wide (a common Android size): 12 px labels keep the seven tabs in one row (in IBM Plex Sans they
+   need 355 px, 368 at 12.5 px), and the footer, 4 px tighter, keeps to one line when the grid is moved and its ×
+   shows (350 px, 362 with 16 px). Narrower phones still scroll the tabs */
+@media (max-width: 374px) {
+  .tabs button { font-size: 12px; }
+  footer { column-gap: 12px; padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); }
+}
 /* a phone turned sideways: the drawing gets the width and as much height as there is. The header is one row (the
    less-used buttons behind ⋯, as upright), the tools run down the left in columns, and the panel is at the right:
    folded to a column of tabs, or open (a tab, or dragging the tabs leftwards) with its tabs in rows at its top.
