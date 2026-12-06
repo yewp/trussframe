@@ -124,8 +124,8 @@ input[type=number] { font-family: var(--font-data); }
 .seg button:last-child { border-right: 0; }
 .seg button.on { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
 
-/* main */
-main { display: grid; grid-template-columns: auto 1fr 330px; min-height: 0; }
+/* main: the tools, the drawing, and the side panel (380 px: room for its seven tabs in one row) */
+main { display: grid; grid-template-columns: auto 1fr 380px; min-height: 0; }
 .tools {
   display: flex; flex-direction: column; gap: 2px; padding: 6px; border-right: 1px solid var(--line); background: var(--panel);
   padding-left: max(6px, env(safe-area-inset-left, 0px));
@@ -208,8 +208,11 @@ main { display: grid; grid-template-columns: auto 1fr 330px; min-height: 0; }
 /* side panel */
 aside { border-left: 1px solid var(--line); display: grid; grid-template-rows: auto 1fr; min-height: 0; background: var(--panel); padding-right: env(safe-area-inset-right, 0px); }
 .tabs { display: flex; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
-.tabs button { flex: 1; border: 0; background: none; padding: 9px 4px; font-size: 12.5px; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; white-space: nowrap; }
+.tabs button { flex: 1; border: 0; background: none; padding: 9px 3px; font-size: 12.5px; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; white-space: nowrap; }
 .tabs button.on { color: var(--ink); border-bottom-color: var(--accent); font-weight: 500; }
+/* the side panel at the right: in a font wider than Segoe UI (Verdana, say) the tabs give up some of their padding
+   rather than run off the edge */
+@media (min-width: 901px) { .tabs button { flex: 1 1 auto; min-width: 0; } }
 .panel { overflow-y: auto; padding: 12px 14px 24px; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
 /* the Sections tab: the section drawn with its dimensions, and its properties */
 .sec-view { display: block; width: 100%; max-width: 340px; height: auto; margin: 4px auto 0; background: var(--sheet); border: 1px solid var(--line); border-radius: 6px; }
@@ -235,6 +238,8 @@ aside { border-left: 1px solid var(--line); display: grid; grid-template-rows: a
 .box.sub { padding: 8px; background: var(--sheet); align-items: flex-start; }
 .box.focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); background: var(--accent-soft); }
 .box.sub .fields { width: 100%; }
+/* Properties of a member: Add buttons for the kinds of load along it that it does not have yet */
+.ld-add { display: flex; flex-direction: column; gap: 6px; }
 .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 /* Properties with nothing selected: what the model holds, and the getting-started notes folded under it */
 .model-sum { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 12.5px; line-height: 1.4; }
@@ -7661,7 +7666,7 @@ function cleanSel() {
   for (const id of [...st.sel.dims]) if (!dimById(id)) st.sel.dims.delete(id);
 }
 const dimById = id => (st.model.dims || []).find(d => d.id === id);
-function clearSel() { st.sel.nodes.clear(); st.sel.members.clear(); st.sel.dims.clear(); st.focusLoad = null; }
+function clearSel() { st.sel.nodes.clear(); st.sel.members.clear(); st.sel.dims.clear(); st.focusLoad = null; st.ldOpen = null; }
 function save() { try { localStorage.setItem('frame-studio-model', snapshot()); } catch (e) { /* storage unavailable */ } }
 function load() {
   try { const s = localStorage.getItem('frame-studio-model'); if (s) return JSON.parse(s); } catch (e) { /* ignore */ }
@@ -14547,17 +14552,20 @@ function panelProps() {
       <span class="hint">${multi ? `Each selected member is turned round.` : `Start node ${mb.i} → end node ${mb.j}`}</span></div>
     ${(() => { const ch = beamChain(st.sel.members); return `<div class="row"><button class="btn small" id="m-beam" ${ch.error ? `disabled title="${esc(ch.error)}"` : 'title="Open the beam solver for the selected member(s)"'}>Beam solver…</button>
       <span class="hint">${ch.error ? (multi ? 'The selected members are not one straight beam.' : '') : multi ? `Solve members ${ch.members.map(o => o.mb.id).join(', ')} as one beam (${fLen(ch.L)}).` : 'Reactions, shear, moment and deflection of this member as a beam.'}</span></div>`; })()}
-    ${cab && !cabLoaded ? `<p class="hint">A cable takes load only at its ends: put loads on ${multi ? 'its nodes' : `node ${mb.i} or ${mb.j}`}.</p>` : `
+    ${cab && !cabLoaded ? `<p class="hint">A cable takes load only at its ends: put loads on ${multi ? 'its nodes' : `node ${mb.i} or ${mb.j}`}.</p>` : (() => {
+    // a box for each kind of load along the member(s) in this case, not one for every kind: the others are Add buttons
+    const shown = memberLoadsShown(mbs, caseId);
+    return `
     ${cabLoaded ? `<p class="hint" style="color:var(--danger)">A cable takes no load along its length, so the model cannot be analyzed with ${multi ? 'these loads' : 'this load'} on it: clear ${multi ? 'them' : 'it'} below (or untick Tension only).</p>` : ''}
     ${someCab && !cab ? '<p class="hint">Loads typed here go on the selected members that are not cables.</p>' : ''}
-    <div class="box" data-load="uniform"><h3>Uniform load · ${esc(caseName)}</h3>
+    ${shown.has('uniform') ? `<div class="box" data-load="uniform"><h3>Uniform load · ${esc(caseName)}</h3>
       <div class="fields">
         <label for="u-dir">Direction</label>${dirSel('u-dir', u.dir)}<span></span>
         <label for="u-qx">qx</label>${qin('u-qx', 'dist', u, 'qx')}<span class="unit">${unit('dist')}</span>
         <label for="u-qy">qy</label>${qin('u-qy', 'dist', u, 'qy')}<span class="unit">${unit('dist')}</span>
       </div>
-    </div>
-    <div class="box" data-load="linear"><h3>Linear load · ${esc(caseName)}</h3>
+    </div>` : ''}
+    ${shown.has('linear') ? `<div class="box" data-load="linear"><h3>Linear load · ${esc(caseName)}</h3>
       <div class="fields">
         <label for="li-dir">Direction</label>${dirSel('li-dir', ln.dir)}<span></span>
         <label for="li-qx1">qx start</label>${qin('li-qx1', 'dist', ln, 'qx1')}<span class="unit">${unit('dist')}</span>
@@ -14565,23 +14573,24 @@ function panelProps() {
         <label for="li-qx2">qx end</label>${qin('li-qx2', 'dist', ln, 'qx2')}<span class="unit">${unit('dist')}</span>
         <label for="li-qy2">qy end</label>${qin('li-qy2', 'dist', ln, 'qy2')}<span class="unit">${unit('dist')}</span>
       </div>
-    </div>
-    ${multi ? '<p class="hint">Point loads and partial loads are edited one member at a time.</p>' : memberPointLoadsHTML(L, len, caseName, dirSel)}
-    <div class="box" data-load="thermal"><h3>Temperature change · ${esc(caseName)}</h3>
+    </div>` : ''}
+    ${multi ? '' : memberPointLoadsHTML(L, len, caseName, dirSel, shown)}
+    ${shown.has('thermal') ? `<div class="box" data-load="thermal"><h3>Temperature change · ${esc(caseName)}</h3>
       <div class="fields">
         <label for="t-top">Top face</label>${qin('t-top', 'temp', th, 'top')}<span class="unit">${unit('temp')}</span>
         <label for="t-bot">Bottom face</label>${qin('t-bot', 'temp', th, 'bottom')}<span class="unit">${unit('temp')}</span>
       </div>
       <p class="hint">"Top" is the left side when looking from the start node to the end node.</p>
-    </div>`}
+    </div>` : ''}
+    ${cab ? '' : memberLoadAddHTML(shown, multi, caseName)}`; })()}
     <button class="btn danger" id="m-del">Delete ${multi ? 'members' : 'member'}</button>`;
   }
   if (dms.length) h += `<p class="hint">${dms.length} dimension line${dms.length > 1 ? 's are' : ' is'} also selected and will be deleted with the selection.</p>`;
   return h + comboNote;
 }
-// editors for loads at any point of a member: point forces / moments, and partial distributed loads.
-// Positions are distances from the member's start node (node i).
-function memberPointLoadsHTML(L, len, caseName, dirSel) {
+// editors for loads at any point of a member: point forces / moments, and partial distributed loads (each box only
+// when it is in shown). Positions are distances from the member's start node (node i).
+function memberPointLoadsHTML(L, len, caseName, dirSel, shown = new Set(['points', 'partials'])) {
   const uL = unit('len'), uF = unit('force'), uM = unit('moment'), uQ = unit('dist');
   const pts = (L.points || []).map((p, i) => `<div class="box sub" data-load="point-${i}"><div class="fields">
       <label for="pt-${i}-pos">At</label>${qin(`pt-${i}-pos`, 'len', p, 'pos')}<span class="unit">${uL}</span>
@@ -14599,12 +14608,54 @@ function memberPointLoadsHTML(L, len, caseName, dirSel) {
       <label for="pa-${i}-qx2">qx end</label>${qin(`pa-${i}-qx2`, 'dist', p, 'qx2')}<span class="unit">${uQ}</span>
       <label for="pa-${i}-qy2">qy end</label>${qin(`pa-${i}-qy2`, 'dist', p, 'qy2')}<span class="unit">${uQ}</span>
     </div><button class="btn small danger" data-act="pa-del" data-i="${i}">Remove</button></div>`).join('');
-  return `<div class="box" data-load="points"><div class="row"><h3 style="flex:1">Point loads · ${esc(caseName)}</h3><button class="btn small" data-act="pt-add">Add</button></div>
+  return `${shown.has('points') ? `<div class="box" data-load="points"><div class="row"><h3 style="flex:1">Point loads · ${esc(caseName)}</h3><button class="btn small" data-act="pt-add">Add</button></div>
     ${pts || '<p class="hint">A force and/or moment at any point along the member, no extra node needed.</p>'}
-    ${pts ? `<p class="hint">"At" is measured from the start node, 0 to ${fmt(toU('len', len), 2)} ${uL}. Fy negative acts downward; M positive is counter-clockwise.</p>` : ''}</div>
-  <div class="box" data-load="partials"><div class="row"><h3 style="flex:1">Partial distributed loads · ${esc(caseName)}</h3><button class="btn small" data-act="pa-add">Add</button></div>
+    ${pts ? `<p class="hint">"At" is measured from the start node, 0 to ${fmt(toU('len', len), 2)} ${uL}. Fy negative acts downward; M positive is counter-clockwise.</p>` : ''}</div>` : ''}
+  ${shown.has('partials') ? `<div class="box" data-load="partials"><div class="row"><h3 style="flex:1">Partial distributed loads · ${esc(caseName)}</h3><button class="btn small" data-act="pa-add">Add</button></div>
     ${parts || `<p class="hint">A uniform or varying load over part of the member, for example from ${st.units === 'US' ? '5 to 12 ft' : '1.5 to 3.5 m'}.</p>`}
-    ${parts ? `<p class="hint">From / To are measured from the start node. Same start and end values give a uniform load.</p>` : ''}</div>`;
+    ${parts ? `<p class="hint">From / To are measured from the start node. Same start and end values give a uniform load.</p>` : ''}</div>` : ''}`;
+}
+// The kinds of load along the selected members that Properties shows for a load case: those any of them has (a value
+// or a formula), and any added or shown while the same members and case stay selected, so a box does not vanish while
+// its values are typed over, even to 0 (st.ldOpen; a new selection or case starts again)
+function memberLoadsShown(mbs, caseId) {
+  const key = caseId + ':' + mbs.map(x => x.id).sort((a, b) => a - b).join(',');
+  if (!st.ldOpen || st.ldOpen.key !== key) st.ldOpen = { key, kinds: new Set() };
+  const kinds = st.ldOpen.kinds, has = (o, ks) => !!o && ks.some(k => o[k] || (o.ex && o.ex[k]));
+  for (const mb of mbs) {
+    const L = (caseLoads(caseId) || { members: {} }).members[mb.id] || {};
+    if (has(L.uniform, ['qx', 'qy'])) kinds.add('uniform');
+    if (has(L.linear, ['qx1', 'qy1', 'qx2', 'qy2'])) kinds.add('linear');
+    if ((L.points || []).length) kinds.add('points');
+    if ((L.partials || []).length) kinds.add('partials');
+    if (has(L.thermal, ['top', 'bottom'])) kinds.add('thermal');
+  }
+  return kinds;
+}
+// Add buttons for the kinds of load along a member not shown yet (all five on a member with no load in the case)
+const MEMBER_LOAD_KINDS = [['uniform', 'Uniform', 'The same load all along the member'],
+  ['linear', 'Linear', 'A load that changes evenly from one value at the start node to another at the end node'],
+  ['points', 'Point', 'A force and/or moment at any point along the member, no extra node needed'],
+  ['partials', 'Partial', 'A uniform or varying load over part of the member'],
+  ['thermal', 'Temperature', 'A temperature change, on the top and bottom faces']];
+function memberLoadAddHTML(shown, multi, caseName) {
+  const left = MEMBER_LOAD_KINDS.filter(([k]) => !shown.has(k) && !(multi && (k === 'points' || k === 'partials')));
+  const btns = left.map(([k, name, title]) => `<button class="btn small" data-act="ld-add" data-k="${k}" title="${title}">${name}</button>`).join('');
+  const cs = `"${esc(caseName)}"`, say = multi ? `Add a load along the selected members in ${cs}:` : shown.size ? `Add another load in ${cs}:` : `No load along this member in ${cs}. Add one:`;
+  return `<div class="ld-add" data-load="add">
+    ${btns ? `<p class="hint">${say}</p><div class="row">${btns}</div>` : ''}
+    ${multi ? '<p class="hint">Point loads and partial loads are edited one member at a time.</p>' : ''}</div>`;
+}
+// Add, for a kind of load along the selected members: a point or partial load is added at once, as its box's own Add
+// does; the others open their box with the cursor in its main value (the load is made when a value is typed)
+function openMemberLoad(k) {
+  if (k === 'points' || k === 'partials') { onPointLoadClick({ dataset: { act: k === 'points' ? 'pt-add' : 'pa-add' } }); return; }
+  const mbs = [...st.sel.members].map(memberById).filter(Boolean);
+  if (!mbs.length) return;
+  memberLoadsShown(mbs, editCaseId()).add(k);
+  renderPanel();
+  const f = panel.querySelector({ uniform: '#u-qy', linear: '#li-qy1', thermal: '#t-top' }[k]);
+  if (f) { f.closest('.box').scrollIntoView({ block: 'nearest' }); f.focus(); f.select(); }
 }
 // Reverse members: start and end nodes swap. Everything on them stays where it physically is: hinges swap
 // ends, positions along the member are measured from the other end, loads in member axes change sign
@@ -14867,6 +14918,7 @@ panel.addEventListener('click', e => {
     commit(() => reverseMembers([...st.sel.members]));
     flash(`Reversed ${n > 1 ? n + ' members' : 'member ' + [...st.sel.members][0]}. Loads and hinges stay where they were.`);
   }
+  else if (t.dataset.act === 'ld-add') openMemberLoad(t.dataset.k);
   else if (t.dataset.act && onPointLoadClick(t)) { /* handled */ }
   else onLibraryClick(t);
 });
