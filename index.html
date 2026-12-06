@@ -7673,7 +7673,7 @@ function cleanSel() {
   for (const id of [...st.sel.dims]) if (!dimById(id)) st.sel.dims.delete(id);
 }
 const dimById = id => (st.model.dims || []).find(d => d.id === id);
-function clearSel() { st.sel.nodes.clear(); st.sel.members.clear(); st.sel.dims.clear(); st.focusLoad = null; st.ldOpen = null; }
+function clearSel() { st.sel.nodes.clear(); st.sel.members.clear(); st.sel.dims.clear(); st.focusLoad = null; st.ldOpen = null; st.focusCheck = null; }
 function save() { try { localStorage.setItem('frame-studio-model', snapshot()); } catch (e) { /* storage unavailable */ } }
 function load() {
   try { const s = localStorage.getItem('frame-studio-model'); if (s) return JSON.parse(s); } catch (e) { /* ignore */ }
@@ -9314,7 +9314,7 @@ function touchHold(e, p) {
     st.focusLoad = null;
     touchProbing = false; touchIdle = true; // the finger still down does nothing more
     touchBuzz(15);
-    if (st.tab !== 'elements') st.tab = 'props';
+    openPicked(!n && set.has(id)); // (a member added in the Check view: the Design tab, at its check)
     renderTabs(); renderPanel(); render();
   }, TOUCH_HOLD);
 }
@@ -9539,6 +9539,7 @@ function renderTouchUi() {
   if (ed) {
     const any = st.sel.nodes.size || st.sel.members.size || st.sel.dims.size;
     ed.hidden = !(touchSeen && !st.print && any && (st.tool === 'select' || st.tool === 'box') && !st.xcmd && !st.paste && !st.gridPick);
+    ed.title = touchEditCheck() ? 'Open the check in the Design tab: the ratio, the working and the lengths' : 'Open what is selected in Properties, to edit it';
     const left = [b, d].find(x => x && !x.hidden);
     ed.style.left = !ed.hidden && left ? left.offsetLeft + left.offsetWidth + 8 + 'px' : '';
   }
@@ -9564,12 +9565,15 @@ touchEscBtn.addEventListener('pointerdown', e => { e.preventDefault(); touchEscA
 touchEscBtn.addEventListener('click', () => { if (Date.now() - touchEscAt > 700) touchDone(); }); // (the keyboard's Enter on it)
 // Edit pressed: Properties opens (a folded phone panel pops up at its usual size) at what is selected: the load's
 // box, highlighted, when a load was tapped; the Support box, highlighted, for nodes (only) with a support; otherwise
-// the top, where the member's, node's or line's own fields are
+// the top, where the member's, node's or line's own fields are. In the Check view, with members selected, the
+// Design tab opens instead, at their check, as a tap on a member there opens it.
 const touchEditSupport = () => !st.focusLoad && st.sel.nodes.size > 0 && !st.sel.members.size && !st.sel.dims.size
   && [...st.sel.nodes].map(nodeById).some(n => n && n.support && ['x', 'y', 'r'].some(k => n.support[k] && n.support[k] !== 'free'));
+const touchEditCheck = () => st.view === 'check' && st.sel.members.size > 0;
 function touchEdit() {
   const app = document.querySelector('.app'), sup = touchEditSupport();
   if (onPhone() && !app.classList.contains('sheet')) { app.style.removeProperty('--sheet-h'); app.style.removeProperty('--side-w'); app.classList.add('sheet'); }
+  if (touchEditCheck()) { st.tab = 'design'; st.focusCheck = { scroll: true }; renderTabs(); renderPanel(); render(); return; }
   st.tab = 'props'; renderTabs();
   if (st.focusLoad) st.focusScroll = true;
   renderPanel();
@@ -13350,7 +13354,7 @@ svg.addEventListener('pointerdown', e => {
   if (st.tool === 'select' || st.tool === 'box') {
     const arrow = st.tool === 'select', many = selCount() > 1;
     const add = e.shiftKey || e.ctrlKey || e.metaKey; // Shift or Ctrl adds to (or removes from) the selection
-    const done = () => { if (st.tab !== 'elements') st.tab = 'props'; renderTabs(); renderPanel(); render(); };
+    const done = member => { openPicked(member); renderTabs(); renderPanel(); render(); };
     // Select the clicked item. With Shift/Ctrl a new item is added at once; an already-selected one is
     // removed on release, unless it was dragged (Shift + drag moves the selection, locked to one direction).
     const pick = (kind, id) => {
@@ -13379,7 +13383,7 @@ svg.addEventListener('pointerdown', e => {
     if (hm) {
       const p = pick('member', hm.mb.id);
       if (arrow) st.drag = moveFrom(p, snapPt(...toWorld(px, py)), null);
-      return done();
+      return done(true);
     }
     if (st.tool === 'box') {
       // empty space: drag a selection box (a plain click clears the selection)
@@ -13748,7 +13752,7 @@ svg.addEventListener('wheel', e => {
 function boxSelect(d) {
   const got = boxContents(d);
   for (const k of ['nodes', 'members', 'dims']) got[k].forEach(id => st.sel[k].add(id));
-  if (st.tab !== 'elements') st.tab = 'props';
+  openPicked(got.members.size > 0);
   renderTabs();
 }
 // Box delete (a touch screen's Delete button held while a finger aims, app-touch.js): what boxDeletes gives goes,
@@ -13804,6 +13808,14 @@ function toggle(set, id) { if (set.has(id)) set.delete(id); else set.add(id); }
 function selectOnly(kind, id) {
   clearSel();
   ({ node: st.sel.nodes, member: st.sel.members, dim: st.sel.dims })[kind].add(id);
+}
+// The side panel's tab for what was just picked: Properties, at it (an open Elements list stays open and marks it).
+// In the Check view a member picked opens the Design tab instead, at its check: the panel goes to its box (the
+// ratio, what governs and Working… at the top, then its lengths), highlighted while it stays picked.
+function openPicked(member) {
+  if (st.tab === 'elements') return;
+  if (member && st.view === 'check') { st.tab = 'design'; st.focusCheck = { scroll: true }; }
+  else st.tab = 'props';
 }
 window.addEventListener('resize', render);
 // pressing or releasing Shift while drawing a member updates the lock at once, without waiting for the mouse to move
@@ -14417,6 +14429,17 @@ function renderPanel() {
     if (box) {
       box.classList.add('focus');
       if (st.focusScroll) { box.scrollIntoView({ block: 'center', behavior: 'smooth' }); st.focusScroll = false; }
+    }
+  }
+  // a member picked in the Check view (openPicked): its check box in the Design tab, highlighted, and once brought to
+  // the top of the panel, past Codes. (A folded phone panel has no room yet: it is scrolled once Edit opens it.)
+  const fc = st.focusCheck;
+  if (fc && st.tab === 'design') {
+    const boxes = panel.querySelectorAll('[data-box="check"]');
+    boxes.forEach(b => b.classList.add('focus'));
+    if (fc.scroll && boxes.length && panel.clientHeight) {
+      panel.scrollTop += boxes[0].getBoundingClientRect().top - panel.getBoundingClientRect().top - (parseFloat(getComputedStyle(panel).paddingTop) || 0);
+      fc.scroll = false;
     }
   }
 }
@@ -16133,6 +16156,8 @@ function drawSteelCheck(g, C) {
     const a = nodeById(mb.i), b = nodeById(mb.j), c = sc.members.get(mb.id);
     if (!a || !b || !c || memberOff(mb)) continue;
     const [ax, ay] = toScreen(a.x, a.y), [bx, by] = toScreen(b.x, b.y), len = Math.hypot(bx - ax, by - ay) || 1;
+    // a picked member keeps its ratio's color, in a glow of the selection's blue (the color hid the selection)
+    if (st.sel.members.has(mb.id)) g.appendChild(el('line', { x1: ax, y1: ay, x2: bx, y2: by, stroke: C.accent, 'stroke-width': 16, 'stroke-linecap': 'round', opacity: 0.35, 'pointer-events': 'none', class: 'check-sel' }));
     if (c.why) { g.appendChild(el('line', { x1: ax, y1: ay, x2: bx, y2: by, stroke: C.muted, 'stroke-width': 2, 'stroke-dasharray': '5 4', 'pointer-events': 'none' })); continue; }
     const r = c.res.ratio, col = ratioColor(r, C);
     g.appendChild(el('line', { x1: ax, y1: ay, x2: bx, y2: by, stroke: col, 'stroke-width': 6, 'stroke-linecap': 'round', opacity: 0.9, 'pointer-events': 'none' }));
@@ -16210,10 +16235,24 @@ function deflBox() {
     <p class="hint">Beams and rafters (not steeper than 60°) unless set for the selected members, under the unfactored load cases by their type (Loads → ASCE 7…): wind and earthquake are left out; wood's dead load deflection × K<sub>cr</sub> 1.5 (2.0 wet, or for unseasoned lumber: tick it in the wood box) for creep (NDS 3.5.2). A cantilever takes L = 2 × its length.</p>` : ''}
   </div>`;
 }
+// A row of the steel or wood check list: the member, its section, what governs and its ratio; a click opens its
+// working. A picked member's row is marked, as the member is on the drawing.
+function checkItem(mb, c) {
+  const on = st.sel.members.has(mb.id);
+  return `<button class="item${on ? ' on' : ''}" data-act="steel-open" data-id="${mb.id}" style="text-align:left;${on ? '' : 'background:none;'}font:inherit;color:inherit"><span><b>${mb.id}</b> · ${esc(c.sec.name)} <span class="meta">${esc(governsWords(c.res))}</span></span>${ratioHTML(c.res.ratio)}</button>`;
+}
+// The top of a member's check box in the Design tab, under its heading: its ratio, what governs and under which
+// load, and Working…, so a member clicked in the Check view shows its check first and its lengths below. On a
+// model this large: Check now. With several members picked there is no one ratio: the words given instead (multi).
+function checkResultRow(c, mb, ask, multi) {
+  if (ask) return '<div class="row"><span class="hint" style="flex:1">On a model this large the ratio is worked out when asked.</span><button class="btn small" data-act="steel-run">Check now</button></div>';
+  if (c && c.res) return `<div class="row"><span>Ratio ${ratioHTML(c.res.ratio)}</span><span class="hint">${esc(governsWords(c.res))} · ${esc(c.run)}</span><button class="btn small" data-act="steel-open" data-id="${mb.id}">Working…</button></div>`;
+  return multi ? `<p class="hint">${multi}</p>` : '';
+}
 // the box in the Design tab for the selected wood members: their lengths for the check, and their result
 function woodBox(mbs) {
   const mb = mbs[0], multi = mbs.length > 1, chk = woodCheckable(mb);
-  if (chk.why && !multi) return `<div class="box"><h3>Wood check · ${esc(codeName(WOOD_CODES, codesOf().wood))}</h3><p class="hint">Not checked: ${esc(chk.why)}.</p></div>`;
+  if (chk.why && !multi) return `<div class="box" data-box="check"><h3>Wood check · ${esc(codeName(WOOD_CODES, codesOf().wood))}</h3><p class="hint">Not checked: ${esc(chk.why)}.</p></div>`;
   const d = mb.design || {}, same = k => mbs.every(x => ((x.design || {})[k] == null ? null : x.design[k]) === (d[k] == null ? null : d[k]));
   const braced = mbs.every(x => (x.design || {}).Lb === 0);
   const lenIn = (k, lab, ph, tip) => `<label for="md-${k}" title="${tip}">${lab}</label><input type="number" id="md-${k}" step="any" min="0" value="${same(k) && d[k] >= 0 && d[k] != null ? uv('len', d[k]) : ''}" placeholder="${ph}" title="${tip}"><span class="unit">${unit('len')}</span>`;
@@ -16221,7 +16260,8 @@ function woodBox(mbs) {
   const ask = !multi && !st.checkCache && st.model.members.length >= BACKGROUND_FROM;
   const c = !multi && !ask && steelChecks().members.get(mb.id);
   const past = !multi && runsOnPast(mb), run = straightRun(mb), dflt = !multi && run.members.length > 1 ? `run ${fLen(run.L)}` : 'member length';
-  return `<div class="box"><h3>Wood check · ${esc(codeName(WOOD_CODES, codesOf().wood))}</h3>
+  return `<div class="box" data-box="check"><h3>Wood check · ${esc(codeName(WOOD_CODES, codesOf().wood))}</h3>
+    ${checkResultRow(c, mb, ask, multi && 'These lengths are set for every selected wood member.')}
     <div class="fields">
       ${lenIn('Lb', 'l<sub>u</sub>', dflt, 'Laterally unsupported length of the compression edge, for beam stability (CL). Blank: the member length, or the whole straight run it is part of; 0: braced along its length.')}
       ${lenIn('Lx', 'l<sub>x</sub>', dflt, 'Unbraced length for column buckling in the frame\'s plane (across the depth). Blank: the member length, or the whole straight run.')}
@@ -16233,8 +16273,6 @@ function woodBox(mbs) {
     <label class="chk" title="Three or more joists, rafters or studs no more than 24 in apart, joined by a floor, roof or other load-sharing element: Cr = 1.15 on Fb (sawn lumber and SCL)"><input type="checkbox" id="md-rep" ${mbs.every(x => (x.design || {}).rep) ? 'checked' : ''}> Repetitive member (Cr = 1.15)</label>
     ${trafficTick(mbs)}
     ${past && past.length ? `<p class="hint">This member runs straight on past node ${past.join(' and ')}, which is not a brace, so its lengths are those of the whole run (members ${run.members.map(x => x.id).join(', ')}, ${fLen(run.L)}) unless set. If it is braced in between, set them.</p>` : ''}
-    ${ask ? '<div class="row"><span class="hint" style="flex:1">On a model this large the ratio is worked out when asked.</span><button class="btn small" data-act="steel-run">Check now</button></div>' : ''}
-    ${c && c.res ? `<div class="row"><span>Ratio ${ratioHTML(c.res.ratio)}</span><span class="hint">${esc(governsWords(c.res))} · ${esc(c.run)}</span><button class="btn small" data-act="steel-open" data-id="${mb.id}">Working…</button></div>` : multi ? '<p class="hint">These lengths are set for every selected wood member.</p>' : ''}
   </div>`;
 }
 // every wood member's ratio, worst first; a row opens its working
@@ -16245,7 +16283,7 @@ function woodResultsPanel() {
   return `<div class="row"><h3 style="flex:1">Wood check · ${esc(codeName(WOOD_CODES, codesOf().wood))}</h3>${rows.length ? '<button class="btn small" data-act="steel-open" data-wood="1">Working…</button>' : ''}</div>
     ${rows.length ? `<p class="hint">Worst of ${runsWords(sc.woodRuns)}, each with its load duration (${sc.wmethod === 'lrfd' ? 'λ' : 'C<sub>D</sub>'}) from the types of its loads${sc.wmethod === 'lrfd' ? '' : ', or the combination\'s own C<sub>D</sub> (Loads tab)'}, and bearing perpendicular to the grain where a post stands on a cap or sill.${unfactored(sc.woodRuns, sc.wmethod) ? ' <span style="color:var(--danger)">These are unfactored: make the combinations first (Loads → ASCE 7…).</span>' : ''}</p>
       ${runsWarning(sc.woodRuns, 'wood') ? `<p class="hint" style="color:var(--danger)">${esc(runsWarning(sc.woodRuns, 'wood'))}</p>` : ''}
-      <div class="list">${rows.map(({ mb, c }) => `<button class="item" data-act="steel-open" data-id="${mb.id}" style="text-align:left;background:none;font:inherit;color:inherit"><span><b>${mb.id}</b> · ${esc(c.sec.name)} <span class="meta">${esc(governsWords(c.res))}</span></span>${ratioHTML(c.res.ratio)}</button>`).join('')}</div>`
+      <div class="list">${rows.map(({ mb, c }) => checkItem(mb, c)).join('')}</div>`
       : notes.length ? '' : '<p class="hint">No member is wood with a rectangular section. Give a member a wood material (Materials: Type wood, and a grade) and a rectangular or table wood section.</p>'}
     ${notes.length ? `<p class="hint">Not checked: ${notes.map(o => `member ${o.mb.id} (${esc(o.c.why)})`).join('; ')}.</p>` : ''}`;
 }
@@ -16259,7 +16297,7 @@ function trafficTick(mbs) {
 // the box in the Design tab for the selected members: their lengths for the check, and their result
 function steelBox(mbs) {
   const mb = mbs[0], multi = mbs.length > 1, chk = steelCheckable(mb);
-  if (chk.why && !multi) return `<div class="box"><h3>Steel check</h3><p class="hint">Not checked: ${esc(chk.why)}. The AISC 360 check covers steel I-sections (either way up), plate girders, channels, tees, single and double angles, round and rectangular HSS, and steel rods used as cables.</p></div>`;
+  if (chk.why && !multi) return `<div class="box" data-box="check"><h3>Steel check</h3><p class="hint">Not checked: ${esc(chk.why)}. The AISC 360 check covers steel I-sections (either way up), plate girders, channels, tees, single and double angles, round and rectangular HSS, and steel rods used as cables.</p></div>`;
   const pipes = mbs.every(x => steelCheckable(x).pipe); // (a round section: no lateral-torsional buckling, so no Lb or Cb)
   const d = mb.design || {}, same = k => mbs.every(x => ((x.design || {})[k] == null ? null : x.design[k]) === (d[k] == null ? null : d[k]));
   const lenIn = (k, ph, tip) => `<label for="md-${k}" title="${tip}">${k[0]}<sub>${k.slice(1)}</sub></label><input type="number" id="md-${k}" step="any" min="0" value="${same(k) && d[k] != null && d[k] >= 0 ? uv('len', d[k]) : ''}" placeholder="${ph}" title="${tip}"><span class="unit">${unit('len')}</span>`;
@@ -16270,7 +16308,8 @@ function steelBox(mbs) {
   const c = !multi && !ask && steelChecks().members.get(mb.id);
   const past = !multi && runsOnPast(mb), run = straightRun(mb), dflt = !multi && run.members.length > 1 ? `run ${fLen(run.L)}` : 'member length';
   const kinds = [...new Set(mbs.map(x => steelCheckable(x).shape).filter(Boolean))], what = pipes ? 'round pipe' : kinds.length === 1 && mbs.every(x => steelCheckable(x).shape) ? SHAPE_WORDS[kinds[0]] : '';
-  return `<div class="box"><h3>Steel check · ${esc(codeName(STEEL_CODES, codesOf().steel))}${what ? ` · ${what}` : ''}</h3>
+  return `<div class="box" data-box="check"><h3>Steel check · ${esc(codeName(STEEL_CODES, codesOf().steel))}${what ? ` · ${what}` : ''}</h3>
+    ${checkResultRow(c, mb, ask, multi && 'These lengths are set for every selected member.')}
     <div class="fields">
       ${pipes ? '' : lenIn('Lb', dflt, falsework() ? 'Laterally unsupported length of the compression flange, for Caltrans\' allowable bending stress (L in 12,000,000/(L·d/(b·t))) and lateral-torsional buckling. Friction from joists does not count (Falsework Manual 5-4.05). Blank: the member length, or the whole straight run; 0: braced along its length.' : 'Unbraced length for lateral-torsional buckling: the distance between braces of the compression flange. Blank: the member length, or the whole straight run it is part of; 0: braced along its length (a deck, say).')}
       ${lenIn('Ly', pipes ? dflt : mbs.every(x => (x.design || {}).Lb === 0) ? dflt : '= Lb', pipes ? 'Unbraced length for column buckling out of the frame\'s plane. Blank: the member length, or the whole straight run.' : 'Unbraced length for column buckling out of the frame\'s plane (about the weak axis y of an upright I-section), and for twisting. Blank: the same as Lb (with Lb 0, the member or run length).')}
@@ -16285,8 +16324,6 @@ function steelBox(mbs) {
     ${damOn() ? `<p class="hint">Direct analysis method (Design tab ▸ Codes): K${pipes ? '' : '<sub>x</sub>'} = 1 in the frame's plane (AISC C3)${mbs.some(x => (x.design || {}).Kx > 0 && x.design.Kx !== 1) ? ', not the one set here' : ''}; the analysis takes care of the sway.${c && c.dam && c.dam.tau < 1 ? ` τ<sub>b</sub> = ${c.dam.tau.toFixed(3)} here (αP<sub>r</sub>/P<sub>ns</sub> = ${c.dam.ratio.toFixed(3)}).` : ''}</p>` : ''}
     ${trafficTick(mbs)}
     ${past && past.length ? `<p class="hint">This member runs straight on past node ${past.join(' and ')}, which is not a brace, so its lengths are those of the whole run (members ${run.members.map(x => x.id).join(', ')}, ${fLen(run.L)}) unless set. If it is braced in between, set them.</p>` : ''}
-    ${ask ? '<div class="row"><span class="hint" style="flex:1">On a model this large the ratio is worked out when asked.</span><button class="btn small" data-act="steel-run">Check now</button></div>' : ''}
-    ${c && c.res ? `<div class="row"><span>Ratio ${ratioHTML(c.res.ratio)}</span><span class="hint">${esc(governsWords(c.res))} · ${esc(c.run)}</span><button class="btn small" data-act="steel-open" data-id="${mb.id}">Working…</button></div>` : multi ? '<p class="hint">These lengths are set for every selected member.</p>' : ''}
   </div>`;
 }
 // the box in the Design tab for the selected steel rods (cables with a round section): grade and ends, and the result
@@ -16304,14 +16341,13 @@ function rodBox(mbs) {
     + `<option value="threaded"${same('ends') && !upset ? ' selected' : ''}>Threaded</option><option value="upset"${same('ends') && upset ? ' selected' : ''}>Upset, or no threads</option>`;
   const ask = !multi && !st.checkCache && st.model.members.length >= BACKGROUND_FROM;
   const c = !multi && !ask && steelChecks().members.get(mb.id);
-  return `<div class="box"><h3>Rod check · AISC 360-22: ${steelMethod() === 'lrfd' ? 'LRFD' : 'ASD'}</h3>
+  return `<div class="box" data-box="check"><h3>Rod check · AISC 360-22: ${steelMethod() === 'lrfd' ? 'LRFD' : 'ASD'}</h3>
+    ${checkResultRow(c, mb, ask)}
     <div class="fields">
       <label for="md-grade" title="The rod's steel, for Fy and Fu. Blank: from the material's name (A992 gives A572 Gr 50, the same Fy and Fu), else A36.">Grade</label><select id="md-grade">${gradeOpts}</select><span></span>
       <label for="md-ends" title="Threaded: a plain rod threaded at its ends, whose threads can break first (0.75 Fu on the rod's area). Upset, or no threads: the threads on a larger diameter, or none (welded ends), so the body yields first.">Ends</label><select id="md-ends">${endOpts}</select><span></span>
     </div>
     ${multi ? '<p class="hint">These are set for every selected rod.</p>' : `<p class="hint">${esc(g0.name)}: ${stress(g0)}. Tension only: yielding of the body (D2) and, threaded, the threads (J3).</p>`}
-    ${ask ? '<div class="row"><span class="hint" style="flex:1">On a model this large the ratio is worked out when asked.</span><button class="btn small" data-act="steel-run">Check now</button></div>' : ''}
-    ${c && c.res ? `<div class="row"><span>Ratio ${ratioHTML(c.res.ratio)}</span><span class="hint">${esc(governsWords(c.res))} · ${esc(c.run)}</span><button class="btn small" data-act="steel-open" data-id="${mb.id}">Working…</button></div>` : ''}
   </div>`;
 }
 // the working for one rod: its grade and area, both strengths, and the ratio
@@ -16344,15 +16380,14 @@ function ropeBox(mbs) {
   const ends = Object.entries(Design.ROPE_ENDS).map(([k, [words, e]]) => `<option value="${k}" ${same('rend') && (d.rend || 'clips') === k ? 'selected' : ''}>${esc(words)}${typeof e === 'number' ? ` (${Math.round(e * 100)}%)` : ' (by size)'}</option>`).join('');
   const chk = !multi && ropeCheckable(mb, sec), ask = !multi && !st.checkCache && st.model.members.length >= BACKGROUND_FROM;
   const c = !multi && !ask && chk && !chk.why && steelChecks().members.get(mb.id);
-  return `<div class="box"><h3>Wire rope check</h3>
+  return `<div class="box" data-box="check"><h3>Wire rope check</h3>
+    ${chk && chk.why ? `<p class="hint" style="color:var(--danger)">Not checked: ${esc(chk.why)}.</p>` : ''}
+    ${checkResultRow(c, mb, ask)}
     <div class="fields">
       <label for="md-fs" title="Factor of safety on the minimum breaking force. Caltrans falsework: 3 (Falsework Manual 5-5.06), the default there; elsewhere set it for the work (blank: not checked).">Factor of safety</label><input type="number" id="md-fs" step="any" min="0" value="${same('fs') && d.fs > 0 ? d.fs : ''}" placeholder="${fw ? '3 (Caltrans)' : 'set it'}"><span></span>
       <label for="md-rend" title="The rope's end connections, and their efficiency as a fraction of its strength (Caltrans Falsework Manual Table 5-2)">Ends</label><select id="md-rend">${same('rend') ? '' : '<option value="" selected>(differ)</option>'}${ends}</select><span></span>
     </div>
     <p class="hint">${multi ? 'These are set for every selected rope.' : `${esc(sec.name)}: minimum breaking force ${fq('force', sec.cat.rope.mbf)}.`} Allowable tension = minimum breaking force × end efficiency / factor of safety, under service loads (ASD).${fw ? ' Caltrans falsework also checks its drape after preloading (Table 5-5) and its preload, at least 500 lb: set that as the cable’s pretension in Properties.' : ''}</p>
-    ${chk && chk.why ? `<p class="hint" style="color:var(--danger)">Not checked: ${esc(chk.why)}.</p>` : ''}
-    ${ask ? '<div class="row"><span class="hint" style="flex:1">On a model this large the ratio is worked out when asked.</span><button class="btn small" data-act="steel-run">Check now</button></div>' : ''}
-    ${c && c.res ? `<div class="row"><span>Ratio ${ratioHTML(c.res.ratio)}</span><span class="hint">${esc(governsWords(c.res))} · ${esc(c.run)}</span><button class="btn small" data-act="steel-open" data-id="${mb.id}">Working…</button></div>` : ''}
   </div>`;
 }
 // the working for one wire rope or strand: its breaking force, the allowable tension, the ratio; Caltrans' drape and preload
@@ -16700,7 +16735,7 @@ function steelResultsPanel(designTab) {
     <p class="hint">AISC 360-22${sc.fw ? ' with Caltrans’ allowable bending stress and f<sub>a</sub>/F<sub>a</sub> + f<sub>b</sub>/F<sub>b</sub> ≤ 1' : ''}, worst of ${runsWords(sc.steelRuns)}.${unfactored(sc.steelRuns, sc.method) ? ' <span style="color:var(--danger)">These are unfactored: make the combinations first (Loads → ASCE 7…).</span>' : ''} ${damOn() ? 'Direct analysis method (second-order, reduced stiffness, notional loads)' : st.model.pDelta ? 'Second-order (P-Delta)' : 'First-order'} moments: see the working for what is covered.</p>
     ${runsWarning(sc.steelRuns, 'steel') ? `<p class="hint" style="color:var(--danger)">${esc(runsWarning(sc.steelRuns, 'steel'))}</p>` : ''}
     ${sc.sway && (sc.sway.ratio > 1.1) ? swayNote(sc, 'p', 'hint') : ''}
-    ${rows.length ? `<div class="list">${rows.map(({ mb, c }) => `<button class="item" data-act="steel-open" data-id="${mb.id}" style="text-align:left;background:none;font:inherit;color:inherit"><span><b>${mb.id}</b> · ${esc(c.sec.name)} <span class="meta">${esc(governsWords(c.res))}</span></span>${ratioHTML(c.res.ratio)}</button>`).join('')}</div>`
+    ${rows.length ? `<div class="list">${rows.map(({ mb, c }) => checkItem(mb, c)).join('')}</div>`
       : '<p class="hint">No member has a steel material and a shape the check covers (I, plate girder, channel, tee, single or double angle, round or rectangular HSS), or is a steel rod used as a cable.</p>'}
     ${skipped ? `<p class="hint">${skipped} member${skipped > 1 ? 's are' : ' is'} not checked (not steel, or a shape the check does not cover): dashed on the drawing.</p>` : ''}`;
 }
