@@ -13327,9 +13327,13 @@ svg.addEventListener('pointerdown', e => {
     else if (st.infl.kind === 'section') st.drag = { kind: 'infl' }; // the section can then be slid along the members
     return;
   }
-  // clicking a drawn load selects its node or member and opens that load's box in Properties
+  // clicking a drawn load selects its node or member and opens that load's box in Properties. Not a finger within a
+  // node's reach: that is a press on the node (Select takes it; a result view reads its member there), though an
+  // arrow, a moment's circle or a distributed load's end drawn there is nearer. Loads are drawn around their node and
+  // a fingertip lands a little off what it aims at, so a loaded node would otherwise be all but impossible to grab;
+  // the load is still caught further out on its arrows, or by its value.
   if (st.tool === 'select' || st.tool === 'box') {
-    const ld = hitLoad(px, py);
+    const ld = !(pickScale > 1 && hitNode(px, py)) && hitLoad(px, py); // (pickScale > 1: a finger)
     if (ld && !e.shiftKey && !e.ctrlKey) {
       selectOnly(ld.owner, ld.id);
       st.focusLoad = ld; st.focusScroll = true;
