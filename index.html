@@ -123,6 +123,13 @@ input[type=number] { font-family: var(--font-data); }
 .seg button { border: 0; background: var(--panel); padding: 4px 10px; cursor: pointer; border-right: 1px solid var(--line); }
 .seg button:last-child { border-right: 0; }
 .seg button.on { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
+/* the N, V, M and δ views are icons (index.html): a slice of a member, gray, with the force on each of its faces, and for
+   δ a cantilever, straight in gray and deflected. In the text's color, so they follow the theme and turn blue when on */
+.seg button.vb { padding: 4px 6px; }
+.seg .vi { display: inline-block; width: 22px; height: 14px; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.seg .vi .sl { fill: currentColor; stroke: none; opacity: .38; }
+.seg .vi .hd { fill: currentColor; stroke: none; }
+.seg .vi .ul { opacity: .38; }
 
 /* main: the tools, the drawing, and the side panel (380 px: room for its seven tabs in one row) */
 main { display: grid; grid-template-columns: auto 1fr 380px; min-height: 0; }
@@ -881,10 +888,10 @@ html, body { margin: 0; }
     <div class="seg" id="view-seg" role="group" aria-label="View">
       <button data-view="model" class="on">Model</button>
       <button class="model-drop" id="btn-custom-opts" title="Choose what the Model view shows with the structure: loads, deformed shape, N, V, M diagrams, reactions" aria-label="Model view contents" aria-haspopup="true" aria-expanded="false">▾</button>
-      <button data-view="N" title="Axial force N"><span class="lg">Axial </span>N</button>
-      <button data-view="V" title="Shear force V"><span class="lg">Shear </span>V</button>
-      <button data-view="M" title="Bending moment M"><span class="lg">Moment </span>M</button>
-      <button data-view="deformed" title="Deflection δ: the deformed shape" aria-label="Deflection δ, the deformed shape"><span class="lg">Deflection </span>δ</button>
+      <button class="vb" data-view="N" title="Axial force N" aria-label="Axial force N"><svg class="vi" viewBox="0 0 28 18" aria-hidden="true" focusable="false"><rect class="sl" x="11" y="3" width="6" height="12"/><path d="M8.2 9H5M19.8 9H23"/><path class="hd" d="M.8 9L5 5.2v7.6zM27.2 9L23 5.2v7.6z"/></svg></button>
+      <button class="vb" data-view="V" title="Shear force V" aria-label="Shear force V"><svg class="vi" viewBox="0 0 28 18" aria-hidden="true" focusable="false"><rect class="sl" x="11" y="3" width="6" height="12"/><path d="M6.5 16V6M21.5 2v10"/><path class="hd" d="M6.5 1L3 6.5h7zM21.5 17L18 11.5h7z"/></svg></button>
+      <button class="vb" data-view="M" title="Bending moment M" aria-label="Bending moment M"><svg class="vi" viewBox="0 0 28 18" aria-hidden="true" focusable="false"><rect class="sl" x="11" y="4.5" width="6" height="11"/><path d="M9.5 16.8C4.5 16.3 2.6 12.8 2.6 10S4.2 4.4 8.2 3.6M18.5 16.8C23.5 16.3 25.4 12.8 25.4 10S23.8 4.4 19.8 3.6"/><path class="hd" d="M11.8 3.4L7.4.6l.5 6.1zM16.2 3.4l4.4-2.8-.5 6.1z"/></svg></button>
+      <button class="vb" data-view="deformed" title="Deflection δ: the deformed shape" aria-label="Deflection δ, the deformed shape"><svg class="vi" viewBox="0 0 28 18" aria-hidden="true" focusable="false"><path class="ul" d="M3 5.5H26"/><path d="M3 1.5v10M3 5.5C11 5.5 18 8 26 14"/></svg></button>
       <button class="model-drop" id="btn-def-opts" title="Choose the values written on the deformed shape: none, total, Dx, Dy, Du, Dv or the rotation Rz" aria-label="Deformed shape values" aria-haspopup="true" aria-expanded="false">▾</button>
       <button data-view="R" title="Reactions"><span class="lg">Reactions</span><span class="sm">R</span></button>
       <button data-view="influence" title="Influence lines: click a support (reaction) or a point on a member (M, V, N) to see how it changes as a unit load moves across the structure"><span class="lg">Influence</span><span class="sm">IL</span></button>
