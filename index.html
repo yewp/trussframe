@@ -746,6 +746,11 @@ table.mx caption { caption-side: top; text-align: left; font-family: var(--font-
 /* a phone 360 px wide (a common Android size): 12 px labels keep the seven tabs in one row (in IBM Plex Sans they
    need 355 px, 368 at 12.5 px), and the footer, 4 px tighter, keeps to one line when the grid is moved and its ×
    shows (350 px, 362 with 16 px). Narrower phones still scroll the tabs */
+/* phones leave the design checks out (app-touch.js: designShown): no Design tab, no Check view (✓) */
+@media (max-width: 560px), (max-height: 500px) and (orientation: landscape) and (min-width: 561px) {
+  .tabs button[data-tab="design"], #view-seg button[data-view="check"] { display: none; }
+  #view-seg button[data-view="influence"] { border-right: 0; } /* (the last one there) */
+}
 @media (max-width: 374px) {
   .tabs button { font-size: 12px; }
   footer { column-gap: 12px; padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); }
@@ -9712,7 +9717,20 @@ touchDelBtn.addEventListener('pointercancel', () => { touchDelAt = 0; touchBoxAr
 // header is one row and the tools run down the left. (style.css: the same query)
 const SIDEWAYS = '(max-height: 500px) and (orientation: landscape) and (min-width: 561px)';
 const sideways = () => window.matchMedia(SIDEWAYS).matches;
-const onPhone = () => window.matchMedia('(max-width: 560px), ' + SIDEWAYS).matches;
+const PHONE_Q = '(max-width: 560px), ' + SIDEWAYS;
+const onPhone = () => window.matchMedia(PHONE_Q).matches;
+// Phones leave the design checks out: no Design tab or Check view (style.css hides their buttons), and none of the
+// design-only settings, or the text about the checks, in the other tabs, the dialogs and the beam solver. The model
+// keeps its design settings, and a larger screen shows all of it as before.
+const designShown = () => !onPhone();
+// a window that becomes a phone's (turned, or made narrow) leaves the Design tab or the Check view it was showing;
+// the open tab is drawn again, without its design parts (or with them, the other way)
+window.matchMedia(PHONE_Q).addEventListener('change', () => {
+  if (!st.model) return;
+  if (!designShown() && st.view === 'check') document.querySelector('#view-seg [data-view="model"]').click();
+  if (!designShown() && st.tab === 'design') { st.tab = 'props'; renderTabs(); }
+  renderPanel();
+});
 const appEl = document.querySelector('.app');
 let sheetDrag = null, sheetDragged = false;
 document.querySelector('.tabs').addEventListener('click', e => {
@@ -14569,7 +14587,7 @@ function panelProps() {
         const same = mbs.every(x => (x.pretension || 0) === (mb.pretension || 0));
         return `<div class="fields"><label for="m-pre" title="The force the cable is tightened to (turnbuckle, gauge) before any load: with no load on the structure it carries this. It also sets how much the cable sags under its own weight, which makes it softer (Settings ▸ Straight cables). Blank or 0: none: a straight cable, just taut.">Pretension T<sub>0</sub></label><input type="number" id="m-pre" step="any" min="0" value="${same && mb.pretension > 0 ? uv('force', mb.pretension) : ''}" placeholder="${same ? 'none' : '(differ)'}"><span class="unit">${unit('force')}</span></div>
         ${pretensionNote(mbs)}
-        ${mbs.some(x => !steelCheckable(x).rod && !ropeOf(x)) ? '<p class="hint">For the rod check (yielding and the threads), give it a steel material and a steel rod section: Sections ▸ Shape ▸ Steel rods.</p>' : ''}`; })() : ''}
+        ${designShown() && mbs.some(x => !steelCheckable(x).rod && !ropeOf(x)) ? '<p class="hint">For the rod check (yielding and the threads), give it a steel material and a steel rod section: Sections ▸ Shape ▸ Steel rods.</p>' : ''}`; })() : ''}
     </div>
     ${cab ? '' : (() => { // deformation constraints, as Ftool's: flexible (axial, shear) or rigid
       const ds = mbs.map(x => memberDeform(x)), all = k => ds.every(k), some = k => ds.some(k);
@@ -14975,9 +14993,9 @@ function panelMaterials() {
     <label for="mt-kind">Type</label><select id="mt-kind">${MAT_KINDS.map(k => opt(k, MAT_KIND_NAMES[k] || k, cur.kind)).join('')}</select><span></span>
     ${cur.kind === 'wood' ? `<label for="mt-grade" title="Fills in E, unit weight and thermal expansion with typical values for that grade">Grade</label><select id="mt-grade"><option value="">Start from a grade…</option>${['US', 'EU'].map(r => `<optgroup label="${r === 'US' ? 'North America (NDS)' : 'Europe (EN 338, EN 14080)'}">${WOOD_GRADES[r].map(([n], i) => `<option value="${r}:${i}">${esc(n)}</option>`).join('')}</optgroup>`).join('')}</select><span></span>` : ''}
     <label for="mt-E">E</label>${num('mt-E', uv('stress', cur.E))}<span class="unit">${unit('stress')}</span>
-    ${cur.kind === 'steel' ? `<label for="mt-Fy" title="Yield strength, for the steel check (AISC 360) and the beam solver's stress check">Fy</label><input type="number" id="mt-Fy" step="any" min="0" value="${cur.Fy > 0 ? uv('stress', cur.Fy) : ''}" placeholder="${uv('stress', defaultLimitStress({ ...cur, Fy: 0 }))} from the name"><span class="unit">${unit('stress')}</span>` : ''}
-    ${cur.kind === 'steel' && falsework() ? `<label class="chk" style="grid-column:1/-1" title="Caltrans falsework: steel whose grade cannot be identified is designed as A36 (Fy 36 ksi), with at most 22,000 psi in bending (Standard Specifications 48-2.02B(3)(c))"><input type="checkbox" id="mt-unid" ${cur.unid ? 'checked' : ''}> Grade not identified (checked as A36)</label>` : ''}
-    ${cur.kind === 'wood' ? woodValueFields(cur) : ''}
+    ${cur.kind === 'steel' && designShown() ? `<label for="mt-Fy" title="Yield strength, for the steel check (AISC 360) and the beam solver's stress check">Fy</label><input type="number" id="mt-Fy" step="any" min="0" value="${cur.Fy > 0 ? uv('stress', cur.Fy) : ''}" placeholder="${uv('stress', defaultLimitStress({ ...cur, Fy: 0 }))} from the name"><span class="unit">${unit('stress')}</span>` : ''}
+    ${cur.kind === 'steel' && falsework() && designShown() ? `<label class="chk" style="grid-column:1/-1" title="Caltrans falsework: steel whose grade cannot be identified is designed as A36 (Fy 36 ksi), with at most 22,000 psi in bending (Standard Specifications 48-2.02B(3)(c))"><input type="checkbox" id="mt-unid" ${cur.unid ? 'checked' : ''}> Grade not identified (checked as A36)</label>` : ''}
+    ${cur.kind === 'wood' && designShown() ? woodValueFields(cur) : ''}
     <label for="mt-nu">ν</label>${num('mt-nu', cur.nu)}<span></span>
     <label for="mt-gamma">γ</label>${num('mt-gamma', uv('weight', cur.gamma))}<span class="unit">${unit('weight')}</span>
     <label for="mt-alpha">α</label>${num('mt-alpha', uv('alpha', cur.alpha))}<span class="unit">${unit('alpha')}</span>
@@ -15010,7 +15028,7 @@ function panelSections() {
     <label for="sc-type">Shape</label>${shapeSelect(cur)}<span></span>
   </div>${shapeTableBox(cur)}<div class="fields">
     ${SECTION_FIELDS[cur.type].map(([k, label, q = 'dim']) => `<label for="sd-${k}">${label}</label>${num('sd-' + k, uv(q, cur.dims[k]))}<span class="unit">${unit(q)}</span>`).join('')}
-  </div>${['I', 'C', 'box'].includes(cur.type) ? `<label class="chk" title="Turn the section 90° in the frame, so the frame bends it about its weak axis: an I-section or channel lying flat, a rectangular box on its long side. The analysis and the steel check (AISC F6, or F7 for a box) follow."><input type="checkbox" id="sc-weak" ${cur.weak ? 'checked' : ''}> Turned 90°: bent about its weak axis</label>` : ''}${cur.type === 'I' && !(cur.cat && cur.cat.A > 0) ? `<label class="chk" title="An I-shape of your own dimensions is checked as welded plates (AISC's built-up shapes): the flanges' limits with kc (Table B4.1a case 2, B4.1b case 11) and φv 0.90 in shear (G2.1(b)). Tick it for a rolled shape that is not in the table: the rolled limits, and φv 1.00 for a stocky web (G2.1(a)). A shape from the table is rolled."><input type="checkbox" id="sc-rolled" ${cur.rolled ? 'checked' : ''}> Rolled shape <span class="hint">(else welded plates, for the steel check)</span></label>` : ''}${sectionView(cur)}${props}
+  </div>${['I', 'C', 'box'].includes(cur.type) ? `<label class="chk" title="Turn the section 90° in the frame, so the frame bends it about its weak axis: an I-section or channel lying flat, a rectangular box on its long side. The analysis and the steel check (AISC F6, or F7 for a box) follow."><input type="checkbox" id="sc-weak" ${cur.weak ? 'checked' : ''}> Turned 90°: bent about its weak axis</label>` : ''}${cur.type === 'I' && !(cur.cat && cur.cat.A > 0) && designShown() ? `<label class="chk" title="An I-shape of your own dimensions is checked as welded plates (AISC's built-up shapes): the flanges' limits with kc (Table B4.1a case 2, B4.1b case 11) and φv 0.90 in shear (G2.1(b)). Tick it for a rolled shape that is not in the table: the rolled limits, and φv 1.00 for a stocky web (G2.1(a)). A shape from the table is rolled."><input type="checkbox" id="sc-rolled" ${cur.rolled ? 'checked' : ''}> Rolled shape <span class="hint">(else welded plates, for the steel check)</span></label>` : ''}${sectionView(cur)}${props}
   <div class="row"><button class="btn small" data-act="sec-assign">Assign to selected members</button><button class="btn small" data-act="sec-assign-all" title="Give every member this section">Assign to all</button><button class="btn small danger" data-act="sec-del">Delete</button></div></div>` : ''}`;
 }
 // The section's properties in mm units (strong axis = horizontal, through the centroid), from its plates or its
@@ -15078,8 +15096,8 @@ function sectionTable(sec) {
   ].filter(r => r[2]);
   const note = (sec.type === 'L2' ? '<p class="hint">A double angle bends about its horizontal axis (twice one angle); its I<sub>y</sub> depends on the gap s.</p>' : '') + (sec.type === 'L' ? '<p class="hint">An angle is bent about the axis parallel to its horizontal leg here, not its principal axis.</p>' : '')
     + (p.cat && sec.cat && WOOD_KEYS.has(sec.cat.type) ? `<p class="hint">${esc(sec.cat.us)}${sec.cat.type === 'LUM' || sec.cat.type === 'TIM' ? ` nominal is ${fsig(toU('dim', sec.dims.b))} x ${fsig(toU('dim', sec.dims.h))} ${unit('dim')} dressed (actual), the size analyzed` : ': its actual size, as analyzed'}. Give it a wood material (Materials tab) for its stiffness and weight.</p>` : '')
-    + (p.cat && sec.cat && ROD_KEYS.has(sec.cat.type) ? '<p class="hint">A solid round steel bar, by its nominal diameter. Use it for a member that is a rod / cable (Tension only) with a steel material, and it gets the rod check: yielding and the threads (Design tab).</p>' : '')
-    + (p.cat && sec.cat && sec.cat.rope ? `<p class="hint">${ropeNote(sec.cat.rope)} Use it for a rod / cable (Tension only): the Design tab checks it by a factor of safety on its breaking force.</p><div class="fields"><label for="sr-cs" title="The permanent stretch the rope takes as it is first loaded, as a % of its length (Caltrans Falsework Manual 5-5.09C(2): ½ to 1% for new rope; the maker's value goes on the shop drawings). Blank: 0.5% for general purpose rope, 0 for prestretched structural strand and rope.">Construction stretch</label><input type="number" id="sr-cs" step="any" min="0" value="${sec.cat.rope.cs != null ? sec.cat.rope.cs : ''}" placeholder="${ropeCS({ ...sec.cat.rope, cs: null })}"><span class="unit">% of length</span></div>` : '')
+    + (p.cat && sec.cat && ROD_KEYS.has(sec.cat.type) ? `<p class="hint">A solid round steel bar, by its nominal diameter. Use it for a member that is a rod / cable (Tension only)${designShown() ? ' with a steel material, and it gets the rod check: yielding and the threads (Design tab)' : ''}.</p>` : '')
+    + (p.cat && sec.cat && sec.cat.rope ? `<p class="hint">${ropeNote(sec.cat.rope)} Use it for a rod / cable (Tension only)${designShown() ? ': the Design tab checks it by a factor of safety on its breaking force' : ''}.</p><div class="fields"><label for="sr-cs" title="The permanent stretch the rope takes as it is first loaded, as a % of its length (Caltrans Falsework Manual 5-5.09C(2): ½ to 1% for new rope; the maker's value goes on the shop drawings). Blank: 0.5% for general purpose rope, 0 for prestretched structural strand and rope.">Construction stretch</label><input type="number" id="sr-cs" step="any" min="0" value="${sec.cat.rope.cs != null ? sec.cat.rope.cs : ''}" placeholder="${ropeCS({ ...sec.cat.rope, cs: null })}"><span class="unit">% of length</span></div>` : '')
     + (p.cat && !(sec.cat && (WOOD_KEYS.has(sec.cat.type) || ROD_KEYS.has(sec.cat.type) || sec.cat.rope)) ? `<p class="hint">From the ${esc((window.AISC_SHAPES && AISC_SHAPES.source) || 'AISC Shapes Database')}: A, I, S, Z and J as published (with the root fillets); the analysis uses this A and I<sub>x</sub>. ȳ and the drawing are from the plates.</p>` : '');
   return `<table class="res sec-props">${rows.map(([k, t, v]) => `<tr title="${esc(t)}"><th>${k}</th><td>${v}</td></tr>`).join('')}</table>${note}`;
 }
@@ -15282,8 +15300,10 @@ function checkKinds(m = st.model) {
   const kinds = new Set(m.members.map(mb => (m.materials.find(x => x.id === mb.material) || {}).kind));
   return { steel: kinds.has('steel'), wood: kinds.has('wood') };
 }
+// the kinds whose check columns and ticks the combinations show: none on a phone, which leaves the design checks out
+const checkKindsShown = (m = st.model) => (designShown() ? checkKinds(m) : { steel: false, wood: false });
 function comboTableHTML() {
-  const m = st.model, ex = (m.envExclude || {}).combos || [], k = checkKinds(m), env = m.combos.length > 1;
+  const m = st.model, ex = (m.envExclude || {}).combos || [], k = checkKindsShown(m), env = m.combos.length > 1;
   const fv = v => (v ? +(+v).toFixed(6) : '');
   return `<div class="combo-edit-wrap"><table class="combo-edit"><thead><tr><th class="nm">Combination</th>${m.cases.map(cs => `<th class="cs" title="${esc(cs.name)}"><span>${esc(cs.name)}</span></th>`).join('')}${env ? '<th title="In the combination envelope">Env.</th>' : ''}${k.steel ? '<th title="Feeds the steel check (Design tab ▸ Codes)">Steel</th>' : ''}${k.wood ? '<th title="Feeds the wood check (Design tab ▸ Codes)">Wood</th><th title="Load duration factor for the wood check (ASD). Blank: from the types of its loads">C<sub>D</sub></th>' : ''}<th></th></tr></thead><tbody>
     ${m.combos.map(c => { const on = st.activeCase === 'c' + c.id; return `<tr class="${on ? 'on' : ''}"><td class="nm"><div><button class="eye" data-act="combo-show" data-id="${c.id}" aria-pressed="${on}" title="${on ? 'Shown in the drawing' : 'Show this combination\'s results'}" aria-label="Show ${esc(c.name)}">${EYE_ICON}</button><input type="text" id="co-${c.id}" value="${esc(c.name)}" aria-label="Combination name" title="${esc(c.name)}"></div></td>
@@ -15295,7 +15315,7 @@ function comboTableHTML() {
 }
 // A combination's Steel and Wood ticks (the checks it feeds, comboFor) and its C_D for the wood check: table cells, or
 // (boxes) labeled fields; only those of the checks the members get (k: checkKinds)
-function comboCheckCells(c, boxes, k = checkKinds()) {
+function comboCheckCells(c, boxes, k = checkKindsShown()) {
   const tick = (key, mat, label) => `<input type="checkbox" id="${key}-${c.id}" ${comboFor(c, mat) ? 'checked' : ''} title="${esc(c.name)} feeds the ${mat} check"${boxes ? '' : ` aria-label="${label}: ${esc(c.name)}"`}>`;
   const cd = `<input type="number" step="any" min="0" id="cbd-${c.id}" value="${c.cd > 0 ? c.cd : ''}" placeholder="auto" title="Load duration factor C_D for the wood check (ASD) in ${esc(c.name)}. Blank: from the types of its loads" aria-label="C_D of ${esc(c.name)}">`;
   return boxes
@@ -15346,7 +15366,7 @@ function panelLoadCases() {
   ${m.combos.length ? `<div class="row"><span class="hint" style="flex:1">${m.combos.length} combination${m.combos.length > 1 ? 's' : ''}</span><div class="seg" role="group" aria-label="Show the combinations as">${[['table', 'Table', 'All of them in one table: a row each, a column per load case'], ['boxes', 'Boxes', 'One box each, the load cases one under another']].map(([v, l, tt]) => `<button data-act="combo-view" data-v="${v}" class="${comboView() === v ? 'on' : ''}" title="${tt}">${l}</button>`).join('')}</div></div>` : ''}
   ${envSummary('env')}
   ${m.combos.length && comboView() === 'table' ? comboTableHTML() : m.combos.map(c => `<div class="box"><div class="row"><input type="text" id="co-${c.id}" value="${esc(c.name)}" style="flex:1" aria-label="Combination name">${m.combos.length > 1 ? envTick('k', c.id, c.name) : ''}<button class="btn small" data-act="combo-show" data-id="${c.id}">Show</button><button class="btn small danger" data-act="combo-del" data-id="${c.id}">Delete</button></div>
-    <div class="row combo-checks">${comboCheckCells(c, true)}</div>
+    ${(cc => (cc ? `<div class="row combo-checks">${cc}</div>` : ''))(comboCheckCells(c, true))}
     <div class="fields">${m.cases.map(cs => { const t = c.terms.find(x => x.case === cs.id); return `<label for="cf-${c.id}-${cs.id}">${esc(cs.name)}</label>${num(`cf-${c.id}-${cs.id}`, t ? t.factor : 0)}<span class="unit">×</span>`; }).join('')}</div></div>`).join('') || `<p class="hint">No combinations. A combination adds load cases with factors, for example ${st.units === 'US' ? '1.2 × dead + 1.6 × live (ASCE 7)' : '1.35 × dead + 1.5 × live'}.</p>`}`;
 }
 /* ---------------- ASCE 7 load combinations ---------------- */
@@ -15426,7 +15446,7 @@ function falseworkLoads(types, unloaded = null) {
   const nU = un ? 2 + Ws.length : 0;
   const unWords = un ? `, ${nU} of them unloaded (${Du.map(c => c.name).join(', ')} only, no concrete)` : Du.length === Ds.length ? '. The unloaded condition needs the concrete in a dead load case of its own' : '. No unloaded condition: tick the dead load cases there before the concrete (falsework, forms, rebar), with the concrete in a case of its own';
   const outWords = out.length ? `. Left out (only dead, live and wind go in): ${out.map(c => `"${c.name}" (${typeOf(c) || 'no type'})`).join(', ')}` : '';
-  flash(`Added "2% sideways" each way: ${fq('force', total)} in all (2% of the dead load), at the tops of ${H.size} post${H.size === 1 ? '' : 's'}, and ${n} ASD combinations (C_D 1.25 for wood)${Ls.length > 1 ? `, each live case on its own` : ''}${unWords}${outWords}. Add wind as a case of type W (Caltrans' pressures on the projected areas) and make them again if it may govern.`, out.length > 0);
+  flash(`Added "2% sideways" each way: ${fq('force', total)} in all (2% of the dead load), at the tops of ${H.size} post${H.size === 1 ? '' : 's'}, and ${n} ASD combinations${designShown() ? ' (C_D 1.25 for wood)' : ''}${Ls.length > 1 ? `, each live case on its own` : ''}${unWords}${outWords}. Add wind as a case of type W (Caltrans' pressures on the projected areas) and make them again if it may govern.`, out.length > 0);
 }
 function openComboGen() {
   const m = st.model;
@@ -15446,11 +15466,11 @@ function openComboGen() {
         <select id="ct-${c.id}" data-case="${c.id}">${LOAD_TYPES.map(([k, l]) => `<option value="${k}" ${draft.types[c.id] === k ? 'selected' : ''}>${k ? `${k} · ${l}` : l}</option>`).join('')}</select>`).join('')}</div>
       ${noD ? '<p class="hint" style="margin:0;color:var(--danger)">No case is dead load (D): give the dead load case type D.</p>' : ''}
       ${fw ? `<h3 style="margin:4px 0 0">Caltrans falsework (Standard Specifications 48-2.02B(2))</h3>
-      <p class="hint" style="margin:0">The dead load cases (D) are analyzed together, and 2% of the total dead load goes sideways on the post tops (posts: members steeper than 60°), shared as their compression is, each way: two load cases, "2% sideways →" and "←" (type W). Then the ASD combinations, all at 1.0 and with C<sub>D</sub> 1.25 for the wood (about 7 days of load), for each live case on its own: D + L, D + L + 2% each way, and D + L + each wind case (type W) already here: the horizontal load is the larger of wind and 2%. Cases of other types (snow, roof live, rain, earthquake) or none are left out, and named. Wind itself (Caltrans' pressures on the projected areas) is yours to make as a case of type W. Made again, they replace the ones made before.</p>
+      <p class="hint" style="margin:0">The dead load cases (D) are analyzed together, and 2% of the total dead load goes sideways on the post tops (posts: members steeper than 60°), shared as their compression is, each way: two load cases, "2% sideways →" and "←" (type W). Then the ASD combinations, all at 1.0${designShown() ? ' and with C<sub>D</sub> 1.25 for the wood (about 7 days of load)' : ''}, for each live case on its own: D + L, D + L + 2% each way, and D + L + each wind case (type W) already here: the horizontal load is the larger of wind and 2%. Cases of other types (snow, roof live, rain, earthquake) or none are left out, and named. Wind itself (Caltrans' pressures on the projected areas) is yours to make as a case of type W. Made again, they replace the ones made before.</p>
       ${noD ? '' : `<p class="hint" style="margin:0"><b>Unloaded condition</b> (Falsework Manual 3-3.02): the bracing must resist the same horizontal load before the concrete is placed, with only the falsework, forms and rebar to hold it down. Tick the dead load cases there then (not the concrete); the combinations unloaded + 2% each way and unloaded + each wind case are made too.</p>
       <div class="combo-cases">${m.cases.filter(c => draft.types[c.id] === 'D').map(c => `<label class="chk" style="grid-column:1/-1"><input type="checkbox" id="cu-${c.id}" data-unloaded="${c.id}" ${draft.unloaded.has(c.id) ? 'checked' : ''}> ${esc(c.name)}${c.selfWeight ? ' <span class="hint">(+ self-weight)</span>' : ''}: there before the concrete</label>`).join('')}</div>
       ${(() => { const Ds = m.cases.filter(c => draft.types[c.id] === 'D'), n = Ds.filter(c => draft.unloaded.has(c.id)).length; return !n ? '<p class="hint" style="margin:0">No case ticked: no unloaded combinations.</p>' : n === Ds.length ? '<p class="hint" style="margin:0;color:var(--danger)">Every dead load case is ticked: give the concrete a dead load case of its own (untick it) for the unloaded condition.</p>' : ''; })()}`}
-      ${falsework() ? '' : '<p class="hint" style="margin:0">Set Design tab ▸ Codes ▸ Steel to Caltrans falsework for Caltrans\' bending rule.</p>'}` : `
+      ${falsework() || !designShown() ? '' : '<p class="hint" style="margin:0">Set Design tab ▸ Codes ▸ Steel to Caltrans falsework for Caltrans\' bending rule.</p>'}` : `
       ${draft.method === 'lrfd' ? `<label class="chk"><input type="checkbox" id="cg-half" ${draft.halfL ? 'checked' : ''}> 0.5L in combinations 3, 4 and 6 (§2.3.1 and §2.3.6 exception 1: Lo ≤ 100 psf, not garages or public assembly)</label>` : ''}
       <label class="chk"><input type="checkbox" id="cg-rev" ${draft.reverse ? 'checked' : ''}> Wind and earthquake also reversed (−W, −E), for cases drawn in one direction only</label>
       ${m.cases.some(c => draft.types[c.id] === 'E') ? `<p class="hint" style="margin:0"><label for="cg-sds">S<sub>DS</sub></label> <input type="number" id="cg-sds" min="0" step="0.01" style="width:6em" value="${draft.sds || ''}">
@@ -15461,7 +15481,7 @@ function openComboGen() {
       ${comboListHTML(list, m.cases, draft)}
       <p class="hint" style="margin:0">Each wind or earthquake case should be the full design load: W at strength level, as ASCE 7-16 gives it, and E the horizontal load E<sub>h</sub> (ρQ<sub>E</sub>) alone, as E<sub>v</sub> comes from S<sub>DS</sub>.
         S is ASCE 7-16's snow load: ASCE 7-22's snow loads are strength-level and take other factors than these.
-        Fluid, flood, ice, soil and self-straining loads are not included. The combinations are added to the list, with "In envelope" ticked, so the combination envelope covers them, and feed the ${draft.method.toUpperCase()} checks (Design tab ▸ Codes).</p>`}`;
+        Fluid, flood, ice, soil and self-straining loads are not included. The combinations are added to the list, with "In envelope" ticked, so the combination envelope covers them${designShown() ? `, and feed the ${draft.method.toUpperCase()} checks (Design tab ▸ Codes)` : ''}.</p>`}`;
     $('#combo-ok').textContent = fw ? 'Make the falsework loads' : `Create ${list.length} combination${list.length === 1 ? '' : 's'}`;
     $('#combo-ok').disabled = fw ? noD : !list.length;
   };
@@ -16938,7 +16958,7 @@ function panelResults() {
   <tr><td>Sum</td><td>${F(sum[0])}</td><td>${F(sum[1])}</td><td></td></tr></table></div>
   <h3>Node displacements</h3><div class="tablewrap"><table class="res"><tr><th>Node</th><th>Dx [${uD}]</th><th>Dy [${uD}]</th><th>Rz [rad]</th></tr>${disp}</table></div>
   <div class="row"><button class="btn small" data-act="show-steps">Show step-by-step solution</button></div>
-  <p class="hint">Hover a member in the N, V, M or δ (deflection) view to read values at any point. Results are ${R.pDelta ? `second-order (P-Delta, Settings ▸ Analysis: the axial forces acting through the sway and the bending of the members, settled in ${R.pDelta.rounds} round${R.pDelta.rounds === 1 ? '' : 's'}${R.pDelta.amp > 1 ? `, at ${R.pDelta.amp} times the loads and divided by ${R.pDelta.amp} for the ASD steel check, AISC 360 C2.1(4)` : ''}), elastic` : 'first-order linear elastic'}, ${deformSummary() || 'Euler-Bernoulli members (no shear deformation) that stretch and shorten under axial force'}.${deformSummary() ? ' Each member\'s deformation is in Properties ▸ Deformation.' : ''}${R.cableRounds ? ` The cables (tension only) were found taut or slack${R.sagRounds ? ', with their sag,' : ''} in ${R.cableRounds} round${R.cableRounds === 1 ? '' : 's'} of analysis.` : ''}${R.dam ? ` <b>Direct analysis method</b> (Design tab ▸ Codes): ${R.dam.members} steel member${R.dam.members === 1 ? '' : 's'} at 0.8·EA and 0.8·τ<sub>b</sub>·EI${R.dam.tau.size ? ` (τ<sub>b</sub> under 1 for ${[...R.dam.tau.keys()].slice(0, 8).join(', ')}${R.dam.tau.size > 8 ? ', …' : ''})` : ''}${R.dam.notional ? `, and notional loads of 0.002 × gravity at each node, ${fq('force', Math.abs(R.dam.notional.total))} in all, ${R.dam.notional.dir > 0 ? '→' : '←'}${R.dam.notional.gravityOnly ? ' (no other sideways load here: the steel check also takes them ←)' : ', the way the loads push'}` : ''}: these results include them.` : ''}</p>`;
+  <p class="hint">Hover a member in the N, V, M or δ (deflection) view to read values at any point. Results are ${R.pDelta ? `second-order (P-Delta, Settings ▸ Analysis: the axial forces acting through the sway and the bending of the members, settled in ${R.pDelta.rounds} round${R.pDelta.rounds === 1 ? '' : 's'}${R.pDelta.amp > 1 ? `, at ${R.pDelta.amp} times the loads and divided by ${R.pDelta.amp} for the ASD steel check, AISC 360 C2.1(4)` : ''}), elastic` : 'first-order linear elastic'}, ${deformSummary() || 'Euler-Bernoulli members (no shear deformation) that stretch and shorten under axial force'}.${deformSummary() ? ' Each member\'s deformation is in Properties ▸ Deformation.' : ''}${R.cableRounds ? ` The cables (tension only) were found taut or slack${R.sagRounds ? ', with their sag,' : ''} in ${R.cableRounds} round${R.cableRounds === 1 ? '' : 's'} of analysis.` : ''}${R.dam ? ` <b>Direct analysis method</b>${designShown() ? ' (Design tab ▸ Codes)' : ''}: ${R.dam.members} steel member${R.dam.members === 1 ? '' : 's'} at 0.8·EA and 0.8·τ<sub>b</sub>·EI${R.dam.tau.size ? ` (τ<sub>b</sub> under 1 for ${[...R.dam.tau.keys()].slice(0, 8).join(', ')}${R.dam.tau.size > 8 ? ', …' : ''})` : ''}${R.dam.notional ? `, and notional loads of 0.002 × gravity at each node, ${fq('force', Math.abs(R.dam.notional.total))} in all, ${R.dam.notional.dir > 0 ? '→' : '←'}${R.dam.notional.gravityOnly ? ' (no other sideways load here: the steel check also takes them ←)' : ', the way the loads push'}` : ''}: these results include them.` : ''}</p>`;
 }
 // envelope tables: per member the max / min of N, V, M with the governing run, then reactions
 function envelopeTablesHTML(R, wrapCls, tableCls) {
@@ -17080,7 +17100,7 @@ function onLibraryChange(t, v, f) {
     }
     else if (id === 'tb-size' && sec.cat) { const type = sec.cat.type, row = shapeTable()[type].find(r => shapeSize(type, r) === v); if (row) useShape(sec, type, row); } // its first (heaviest) shape
     else if (id === 'tb-shape' && sec.cat) { const type = sec.cat.type, row = shapeTable()[type].find(r => r[0] === v); if (row) useShape(sec, type, row); }
-    else if (id.startsWith('sd-')) { const k = id.slice(3); sec.dims[k] = fromU(dimQty(sec.type, k), f); if (sec.cat) { delete sec.cat; flash(`${sec.name} is no longer the table's shape: its properties now come from its plates${sec.type === 'I' && !sec.rolled ? ', and the steel check takes it as welded plates unless you tick "Rolled shape"' : ''}.`); } }
+    else if (id.startsWith('sd-')) { const k = id.slice(3); sec.dims[k] = fromU(dimQty(sec.type, k), f); if (sec.cat) { delete sec.cat; flash(`${sec.name} is no longer the table's shape: its properties now come from its plates${sec.type === 'I' && !sec.rolled && designShown() ? ', and the steel check takes it as welded plates unless you tick "Rolled shape"' : ''}.`); } }
     else if (id.startsWith('cn-')) { const c = m.cases.find(x => x.id === Number(id.slice(3))); c.name = v; }
     else if (id.startsWith('cty-')) { const c = m.cases.find(x => x.id === Number(id.slice(4))); c.type = v; } // ('' is Leave out, kept as chosen)
     else if (id.startsWith('sw-')) { const c = m.cases.find(x => x.id === Number(id.slice(3))); if (v) c.selfWeight = true; else delete c.selfWeight; }
@@ -19065,7 +19085,7 @@ function beamHTML() {
     ${card(dMax.v > 1e-12 ? 'c-pos' : dMax.v < -1e-12 ? 'c-neg' : '', 'Max deflection', `${qFmt(Dq, dMax.v)} <small>${unit('disp')}</small>`, `${at(dMax.s)}${ratio ? ` · ${ratio}` : ''}`)}
     ${hasN ? card(nMax.v > 0 ? 'c-pos' : 'c-neg', 'Max axial force', `${qFmt(Nq, nMax.v)} <small>${unit('force')}</small>`, `${nMax.v > 0 ? 'tension' : 'compression'} ${at(nMax.s)}`) : ''}
     ${sMax && sMax.v > 0 ? card('', 'Max bending stress', `${fmtN(toU('stress', sMax.v))} <small>${unit('stress')}</small>`, `σ = M·c / I ${at(sMax.s)}`) : ''}
-  </div></section>` + beamChecksHTML(R, ch, mats);
+  </div></section>` + (designShown() ? beamChecksHTML(R, ch, mats) : ''); // (none on a phone)
   // reactions (or, in the frame, the forces on the beam from supports and joining members)
   const rows = R.joints.filter(j => j.supported || (R.mode === 'frame' && j.joins));
   if (rows.length) {
@@ -20130,7 +20150,7 @@ function settingsHTML() {
     ${chk('data-set-model="axialRigid"', !!m.axialRigid, 'Axially rigid members (no axial deformation)', 'Members cannot stretch or shorten, as hand methods assume (slope-deflection, moment distribution, frame formulas). Bending is unchanged. A uniform temperature change in a member held at both ends then gives very large forces.')}
     ${chk('data-set-model="cableStraight"', !!m.cableStraight, 'Straight cables (no sag)', 'Off: a pretensioned cable sags under its own weight, which makes it softer the less tight it is (Ernst\'s formula, at the tension it has under each load). On: every cable is a straight bar, as most frame programs take it.')}
     ${chk('data-set-model="pDelta"', !!m.pDelta, 'P-Delta (second-order analysis)', 'Every load case and combination is analyzed with the axial forces acting through the sway of the structure (P-Δ) and the bending of each member (P-δ), as RISA\'s geometric stiffness method. With an ASD steel code, at 1.6 times the loads and divided by 1.6 (AISC 360 C2.1(4)). Off: first-order, as hand calculations.')}
-    <p class="hint">P-Delta: ${m.pDelta || damOn(m) ? `on${!m.pDelta ? ' with the direct analysis method (Design tab ▸ Codes), whatever this tick says' : ''}${pDeltaOpts(m).pDeltaAmp > 1 ? ', at 1.6 times the loads and divided by 1.6 (the steel code is ASD)' : ''}. Influence lines, the step-by-step solution and the beam solver stay first-order.` : 'off: the moments are first-order, so the steel check leaves second-order effects to you (AISC Appendix 8).'}</p>
+    <p class="hint">P-Delta: ${m.pDelta || damOn(m) ? `on${!m.pDelta ? ` with the direct analysis method${designShown() ? ' (Design tab ▸ Codes)' : ''}, whatever this tick says` : ''}${pDeltaOpts(m).pDeltaAmp > 1 ? `, at 1.6 times the loads and divided by 1.6${designShown() ? ' (the steel code is ASD)' : ''}` : ''}. Influence lines, the step-by-step solution and the beam solver stay first-order.` : (designShown() ? 'off: the moments are first-order, so the steel check leaves second-order effects to you (AISC Appendix 8).' : 'off: the moments are first-order.')}</p>
     <h3>Touch screen <span class="hint">(this browser)</span></h3>
     ${chk('data-set-pref="vibrate"', p.vibrate, 'Vibrate on button presses and snaps', 'A short buzz for each button pressed and when a finger catches a node, a member or a grid line')}
     ${chk('data-set-pref="numpad"', p.numpad, 'Number pad for number boxes', 'Off: the phone\'s own keyboard')}
@@ -20393,24 +20413,26 @@ function exBracedFrame() {
 // The list File ▸ Examples… shows: show is the combination opened (by its sum, as ASCE 7… names it), note what to look at
 const EXAMPLES = [
   { key: 'simple-beam', name: 'Simple beam', build: exSimpleBeam, show: '1.2D + 1.6L', what: 'A steel beam on a pin and a roller: uniform dead and live load, and a point load at midspan.',
-    note: 'M shows the bending moment, δ the deflection, and the Check view the steel check.' },
+    note: 'M shows the bending moment, δ the deflection, and the Check view the steel check.', notePhone: 'M shows the bending moment, δ the deflection.' },
   { key: 'cantilever', name: 'Cantilever', build: exCantilever, show: '1.2D + 1.6L', what: 'A steel beam fixed at one end: uniform load, and a point load at its free end.',
-    note: 'M shows the bending moment, δ the deflection at the tip, and the Check view the steel check.' },
+    note: 'M shows the bending moment, δ the deflection at the tip, and the Check view the steel check.', notePhone: 'M shows the bending moment, δ the deflection at the tip.' },
   { key: 'continuous-beam', name: 'Continuous beam', build: exContinuousBeam, show: '1.2D + 1.6L', what: 'A steel beam over two spans, with the live load on both spans and on each span alone (pattern loading).',
     note: 'Pick "Envelope of combinations" in the list at the top for the worst moments of the three live load patterns.' },
-  { key: 'wood-beam', name: 'Wood beam', build: exWoodBeam, show: 'D + L', what: 'A glulam floor beam on two supports, checked by NDS (ASD) with the load duration factor from the load types.',
-    note: 'The Check view and the Design tab show the wood check.' },
+  { key: 'wood-beam', name: 'Wood beam', build: exWoodBeam, show: 'D + L', what: 'A glulam floor beam on two supports, checked by NDS (ASD) with the load duration factor from the load types.', whatPhone: 'A glulam floor beam on two supports: uniform dead and live load.',
+    note: 'The Check view and the Design tab show the wood check.', notePhone: 'M shows the bending moment, δ the deflection.' },
   { key: 'truss', name: 'Pratt truss', build: exampleTruss, show: '1.2 D + 1.6 L', what: 'A six-panel bridge truss with pinned joints and loads at the panel points: its forces check by the method of joints.',
     note: 'N shows the member forces; Step-by-step solves it joint by joint.' },
   { key: 'portal-frame', name: 'Portal frame', build: exPortalFrame, show: '1.2D + W + 0.5Lr', what: 'A steel frame with fixed bases: roof dead and roof live load, and wind on the walls.',
-    note: 'M and δ show the frame swaying under the wind; the Check view, the steel check.' },
+    note: 'M and δ show the frame swaying under the wind; the Check view, the steel check.', notePhone: 'M and δ show the frame swaying under the wind.' },
   { key: 'gable-frame', name: 'Gable frame', build: exGableFrame, show: '1.2D + 1.6S + 0.5W', what: 'A pitched-roof steel frame on pinned bases: dead load, snow on the plan area (projected) and wind.',
-    note: 'M shows the moments at the eaves and the ridge; the Check view, the steel check.' },
+    note: 'M shows the moments at the eaves and the ridge; the Check view, the steel check.', notePhone: 'M shows the moments at the eaves and the ridge.' },
   { key: 'two-story-frame', name: 'Two-story frame', build: exTwoStoryFrame, show: '1.2D + 1.6L + 0.5Lr', what: 'Two bays and two stories of rigid steel frame: floor and roof loads, and wind at each level.',
     note: 'Pick "Envelope of combinations" at the top for the worst of them.' },
   { key: 'braced-frame', name: 'Braced frame', build: exBracedFrame, show: '1.2D + W + L', what: 'Pinned beam and columns held sideways by crossing steel rods that only pull: one rod takes the wind each way.',
     note: 'N shows the rod in tension and the slack one; −W blows the other way.' },
 ];
+// an example's what or note: on a phone, which leaves the design checks out, its own words without them, where it has some
+const exText = (e, k) => (!designShown() && e[k + 'Phone']) || e[k];
 // the combination an example opens on: the one whose sum (after "LRFD 2: ") is show, else the first that starts with it
 // (a live load pattern adds its case's name: "1.2D + 1.6L(Live load, span 1)"), else its first
 function exShowKey(m, show) {
@@ -20480,7 +20502,7 @@ function exampleThumb(m, W = 240, H = 120) {
 function openExamples() {
   $('#examples-body').innerHTML = EXAMPLES.map(e => {
     let thumb = ''; try { thumb = exampleThumb(e.build()); } catch (err) { thumb = ''; }
-    return `<button type="button" class="ex-card" data-example="${e.key}">${thumb}<span class="ex-name">${esc(e.name)}</span><span class="ex-what">${esc(e.what)}</span></button>`;
+    return `<button type="button" class="ex-card" data-example="${e.key}">${thumb}<span class="ex-name">${esc(e.name)}</span><span class="ex-what">${esc(exText(e, 'what'))}</span></button>`;
   }).join('');
   $('#examples-dlg').hidden = false;
   const first = $('#examples-body .ex-card'); if (first) first.focus();
@@ -20495,7 +20517,7 @@ function openExample(key) {
   st.activeCase = exShowKey(st.model, e.show); st.view = 'model'; st.gridOrigin = [0, 0]; st.gridAngle = 0; renderGridOrigin(); renderCaseSel(); recalc(); renderPanel();
   document.querySelector('#view-seg [data-view="model"]').click(); fitView();
   const c = st.model.combos.find(x => 'c' + x.id === st.activeCase);
-  flash(`${e.name}${c ? `, shown for ${c.name}` : ''}. ${e.note} Ctrl+Z (or Undo) brings your model back.`);
+  flash(`${e.name}${c ? `, shown for ${c.name}` : ''}. ${exText(e, 'note')} Ctrl+Z (or Undo) brings your model back.`);
 }
 $('#btn-examples').addEventListener('click', openExamples);
 $('#examples-body').addEventListener('click', e => { const b = e.target.closest('[data-example]'); if (b) openExample(b.dataset.example); });
