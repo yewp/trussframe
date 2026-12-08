@@ -340,7 +340,7 @@ textarea.ftl { width: 100%; height: 160px; font-family: var(--font-data); font-s
 .split { position: relative; display: flex; }
 .split > .btn:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .split > .btn:nth-child(2) { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 0; padding: 4px 7px; }
-.split > .btn:only-of-type { border-radius: 4px; } /* a lone drop-down button (File ▾, Display ▾) keeps round corners */
+.split > .btn:only-of-type { border-radius: 4px; } /* a lone drop-down button (File ▾) keeps round corners */
 .menu {
   position: absolute; top: calc(100% + 4px); left: 0; z-index: 25; min-width: 230px; max-height: 70vh; overflow-y: auto;
   background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 6px 20px rgb(0 0 0 / .18);
@@ -748,9 +748,10 @@ table.mx caption { caption-side: top; text-align: left; font-family: var(--font-
 /* a phone 360 px wide (a common Android size): 12 px labels keep the seven tabs in one row (in IBM Plex Sans they
    need 355 px, 368 at 12.5 px), and the footer, 4 px tighter, keeps to one line when the grid is moved and its ×
    shows (350 px, 362 with 16 px). Narrower phones still scroll the tabs */
-/* phones leave the design checks out (app-touch.js: designShown): no Design tab, no Check view (✓) */
+/* phones leave the design checks out (app-touch.js: designShown): no Design tab, no Check view (✓); nor what is
+   marked not-phone (the File menu's Ftool export, DXF import and DXF export) */
 @media (max-width: 560px), (max-height: 500px) and (orientation: landscape) and (min-width: 561px) {
-  .tabs button[data-tab="design"], #view-seg button[data-view="check"] { display: none; }
+  .tabs button[data-tab="design"], #view-seg button[data-view="check"], .not-phone { display: none !important; }
   #view-seg button[data-view="influence"] { border-right: 0; } /* (the last one there) */
 }
 @media (max-width: 374px) {
@@ -850,21 +851,27 @@ html, body { margin: 0; }
 <div class="app">
   <header>
     <div class="brand">TrussFrame<small>2D frame analysis</small></div>
-    <!-- one File menu instead of five buttons, so the header takes fewer rows and the drawing gets the room -->
+    <!-- one File menu instead of eight buttons, so the header takes fewer rows and the drawing gets the room: files,
+         then units, display and settings. (not-phone: not on a phone, style.css) -->
     <div class="split">
-      <button class="btn" id="btn-file" title="New, open, save and export (Ctrl+S saves, Ctrl+O opens)" aria-haspopup="true" aria-expanded="false">File ▾</button>
+      <button class="btn" id="btn-file" title="New, open, save and export; units, display and settings (Ctrl+S saves, Ctrl+O opens)" aria-haspopup="true" aria-expanded="false">File ▾</button>
       <div class="menu file-menu" id="file-menu" hidden>
         <button class="mi" id="btn-new">New</button>
         <button class="mi" id="btn-examples" title="Open an example: beams, a truss and frames, each with its loads and load combinations">Examples…</button>
         <button class="mi" id="btn-open">Open… <kbd>Ctrl+O</kbd></button>
         <button class="mi" id="btn-save">Save project <kbd>Ctrl+S</kbd></button>
         <hr class="menu-sep">
-        <button class="mi" id="btn-export" title="Save the model as an Ftool .ftl file">Export .ftl (Ftool)</button>
+        <button class="mi not-phone" id="btn-export" title="Save the model as an Ftool .ftl file">Export .ftl (Ftool)</button>
         <button class="mi" id="btn-svg" title="Save the drawing as it is shown now (view, load case and zoom) as an SVG picture">Export SVG picture</button>
+        <hr class="menu-sep not-phone">
+        <button class="mi not-phone" id="btn-dxf-in" title="Add the lines of a CAD drawing (DXF) to the model as members">Import DXF…</button>
+        <button class="mi not-phone" id="btn-dxf-out" title="Save the model as a DXF drawing for AutoCAD and other CAD programs">Export DXF</button>
         <hr class="menu-sep">
-        <button class="mi" id="btn-dxf-in" title="Add the lines of a CAD drawing (DXF) to the model as members">Import DXF…</button>
-        <button class="mi" id="btn-dxf-out" title="Save the model as a DXF drawing for AutoCAD and other CAD programs">Export DXF</button>
+        <button class="mi" id="btn-units" title="Units and number formatting: choose the unit and number format of each quantity, or a preset (SI, kN-m, US)">Units… <span class="hint" id="units-sum"></span></button>
+        <button class="mi" id="btn-display" title="Light, dark or black-on-white display, and what the drawing shows" aria-haspopup="true" aria-expanded="false">Display…</button>
+        <button class="mi" id="btn-settings" title="Settings: analysis defaults, touch screen, performance">Settings…</button>
       </div>
+      <div class="menu" id="display-menu" hidden></div>
       <input type="file" id="file-in" accept=".ftl,.json,.fsj,.txt" hidden>
       <input type="file" id="dxf-in" accept=".dxf,.txt" hidden>
     </div>
@@ -894,12 +901,6 @@ html, body { margin: 0; }
         <div class="menu" id="report-menu" hidden></div>
       </div>
     </div>
-    <button class="btn xtra" id="btn-units" title="Units and number formatting: choose the unit and number format of each quantity, or a preset (SI, kN-m, US)">Units <span class="hint lg" id="units-sum"></span></button>
-    <div class="split xtra">
-      <button class="btn" id="btn-display" title="Light, dark or black-on-white display" aria-haspopup="true" aria-expanded="false">Display ▾</button>
-      <div class="menu right" id="display-menu" hidden></div>
-    </div>
-    <button class="btn icon xtra" id="btn-settings" title="Settings: analysis defaults, touch screen, performance, units" aria-label="Settings"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     <button class="btn icon xtra" id="btn-help" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">?</button>
   </header>
 
@@ -14488,7 +14489,7 @@ function gettingStartedHTML() {
       <p class="hint"><b>Edit:</b> select a node or member (S) to set supports, hinges, material, section and loads here. Its main values (a node's x, y and support, a member's material and section, a clicked load's values) also show in the bar over the drawing. Shift-click selects several at once.
       With the box select tool (W), drag on empty space: left to right (blue) picks items fully inside, right to left (green) also picks items it touches.</p>
       <p class="hint"><b>Results:</b> the analysis runs live. Switch the view at the top to N, V, M, δ (deflection) or R (reactions) and hover a member for values.</p>
-      <p class="hint"><b>Files:</b> Open reads Ftool .ftl files and TrussFrame projects. Export .ftl writes a file Ftool opens. File ▸ Examples… opens a ready-made beam, truss or frame.</p>`;
+      <p class="hint"><b>Files:</b> Open reads Ftool .ftl files and TrussFrame projects.${onPhone() ? '' : ' Export .ftl writes a file Ftool opens.'} File ▸ Examples… opens a ready-made beam, truss or frame.</p>`;
 }
 function panelNothingSelected() {
   const m = st.model, back = m.members.filter(readsBackwards);
@@ -18544,7 +18545,7 @@ function beamQuantities() {
   const fl = displayOpts().flipV;
   return [
     { key: 'N', title: 'Axial force', sym: 'N', q: 'force', get: p => toU('force', p.N), note: 'tension positive' },
-    { key: 'V', title: 'Shear force', sym: 'V', q: 'force', get: p => toU('force', fl ? -p.V : p.V), note: fl ? 'sign flipped (Display ▾)' : 'positive up on the left face' },
+    { key: 'V', title: 'Shear force', sym: 'V', q: 'force', get: p => toU('force', fl ? -p.V : p.V), note: fl ? 'sign flipped (File ▸ Display)' : 'positive up on the left face' },
     // M: sagging positive internally; the labels follow Display ▾ (sign flipped or left off) as in the frame view
     { key: 'M', title: 'Bending moment', sym: 'M', q: 'moment', get: p => toU('moment', p.M), show: shownM,
       note: `drawn on the ${mSideName()} side${displayOpts().flipM ? ', hogging positive' : displayOpts().hideMSign ? '' : ', sagging positive'}` },
@@ -20046,12 +20047,13 @@ function setDisplayMenu(open) {
       ${box('hideFormulas', `Show load formulas on the drawing (a = ${st.units === 'US' ? '5 kip' : '25 kN'})`, true)}
       <h4>Bending moment values</h4>${box('hideMSign', 'Show the + / − sign', true)}${box('flipM', 'Flip the sign (hogging positive)')}${box('mCompSide', 'Draw on the compression side')}
       <h4>Shear force values</h4>${box('flipV', 'Flip shear sign')}
-      <p class="hint" style="margin:8px 0 0">Analysis defaults, the touch screen and performance are in Settings (⚙).</p>`;
+      <p class="hint" style="margin:8px 0 0">Analysis defaults, the touch screen and performance are in File ▸ Settings.</p>`;
   }
   $('#display-menu').hidden = !open;
   $('#btn-display').setAttribute('aria-expanded', String(open));
 }
-$('#btn-display').addEventListener('click', e => { e.stopPropagation(); setDisplayMenu($('#display-menu').hidden); });
+// File ▸ Display… opens it in the File menu's place, under the File button
+$('#btn-display').addEventListener('click', e => { e.stopPropagation(); setFileMenu(false); setDisplayMenu(true); });
 $('#display-menu').addEventListener('click', e => e.stopPropagation());
 $('#display-menu').addEventListener('change', e => {
   const k = e.target.dataset.opt;
@@ -20065,9 +20067,10 @@ $('#display-menu').addEventListener('change', e => {
   applyTheme(t);
 });
 document.addEventListener('click', () => { if (!$('#display-menu').hidden) setDisplayMenu(false); });
-// File menu: New, Open, Save, Export. The items keep their own click handlers; any click (in it or elsewhere) closes it
+// File menu: New, Open, Save, Export; Units, Display, Settings. The items keep their own click handlers; any click (in it
+// or elsewhere) closes it. The File button also closes the Display menu it opened, which stands in the same place
 function setFileMenu(open) { $('#file-menu').hidden = !open; $('#btn-file').setAttribute('aria-expanded', String(open)); }
-$('#btn-file').addEventListener('click', e => { e.stopPropagation(); setFileMenu($('#file-menu').hidden); });
+$('#btn-file').addEventListener('click', e => { e.stopPropagation(); const was = !$('#display-menu').hidden; setDisplayMenu(false); setFileMenu(!was && $('#file-menu').hidden); });
 document.addEventListener('click', () => { if (!$('#file-menu').hidden) setFileMenu(false); });
 window.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#file-menu').hidden) setFileMenu(false); });
 
