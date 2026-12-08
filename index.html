@@ -11452,22 +11452,22 @@ const nodeBarHTML = () => `<b class="ob-name">Node</b>` + obBox('data-nt="x"', '
   + `<label class="chk" title="x and y measured from the last node placed (or the one selected), as @ when typing"><input type="checkbox" data-nrel ${st.nodeRel ? 'checked' : ''}> From last node</label>`
   + `<span class="ob-hint" id="ob-nhint">Type x and y and press Enter, or click on the drawing</span>`;
 // The Select tool: the main values of what is selected, kept in step with Properties (which has the rest): a node's
-// x, y and support; a member's material and section; a load picked on the drawing, its values. With several
-// selected, what they share ("(differ)" where they do not). Each field is the Properties field its data-prop names,
-// and is changed the same way (editSelection), as one undo step.
+// x, y and support; a member's material and section; a load picked on the drawing, its values. Only for one node or
+// one member on its own: with several things selected there is no bar (it would grow with each kind picked, over
+// the drawing), and Properties edits them together. Each field is the Properties field its data-prop names, and is changed the same
+// way (editSelection), as one undo step.
 const SUPPORT_PRESETS = { free: ['free', 'free', 'free'], pin: ['fixed', 'fixed', 'free'], roller: ['free', 'fixed', 'free'], fixed: ['fixed', 'fixed', 'fixed'] };
 const supportPreset = sp => Object.keys(SUPPORT_PRESETS).find(k => SUPPORT_PRESETS[k].join() === [sp.x, sp.y, sp.r].join()) || '';
-const selBarOn = () => !st.xcmd && !st.paste && (st.tool === 'select' || st.tool === 'box') && st.view !== 'influence' && (st.sel.nodes.size > 0 || st.sel.members.size > 0);
-const SB_DIFFER = {};
+const selBarOn = () => !st.xcmd && !st.paste && (st.tool === 'select' || st.tool === 'box') && st.view !== 'influence'
+  && st.sel.nodes.size + st.sel.members.size === 1 && !st.sel.dims.size;
 function selBarHTML() {
   const nodes = [...st.sel.nodes].map(nodeById).filter(Boolean), mbs = [...st.sel.members].map(memberById).filter(Boolean);
   const cs = editCaseId(), CL = caseLoads(cs) || { nodes: {}, members: {} }, csName = (st.model.cases.find(c => c.id === cs) || {}).name || '';
-  const same = (list, fn) => (list.every(x => fn(x) === fn(list[0])) ? fn(list[0]) : SB_DIFFER);
   const hint = '<span class="ob-hint">Enter applies. The rest is in Properties</span>';
   // a load value: a number or a formula of load parameters, as in Properties
   const box = (prop, label, q, o, k) => `<label class="ob-f" for="sb-${prop}">${label}${qin(`sb-${prop}`, q, o, k).replace('<input ', `<input data-prop="${prop}" `)}<span class="unit">${q === 'none' ? 'rad' : unit(q)}</span></label>`;
-  const pick = (prop, label, opts, cur) => `<label class="ob-f">${label}<select data-prop="${prop}">${cur === SB_DIFFER ? '<option value="" selected disabled>(differ)</option>' : ''}`
-    + opts.map(([v, l, off]) => `<option value="${v}"${cur !== SB_DIFFER && String(v) === String(cur ?? '') ? ' selected' : ''}${off ? ' disabled' : ''}>${esc(l)}</option>`).join('') + '</select></label>';
+  const pick = (prop, label, opts, cur) => `<label class="ob-f">${label}<select data-prop="${prop}">`
+    + opts.map(([v, l, off]) => `<option value="${v}"${String(v) === String(cur ?? '') ? ' selected' : ''}${off ? ' disabled' : ''}>${esc(l)}</option>`).join('') + '</select></label>';
   const name = (what, where) => `<b class="ob-name ob-sname">${what}</b>${where ? `<span class="ob-where">${where}</span>` : ''}`;
   // a load picked on the drawing (its node or member is the one selected): its values
   const fl = st.focusLoad;
@@ -11494,17 +11494,17 @@ function selBarHTML() {
   }
   let h = '';
   if (nodes.length) {
-    const n = nodes[0], multi = nodes.length > 1, sp = same(nodes, x => supportPreset(x.support)), u = unit('len');
+    const n = nodes[0], sp = supportPreset(n.support), u = unit('len');
     const xy = (k, v) => `<label class="ob-f" for="sb-n-${k}">${k}<input type="text" inputmode="decimal" id="sb-n-${k}" data-prop="n-${k}" value="${uv('len', v)}" autocomplete="off" spellcheck="false"><span class="unit">${u}</span></label>`;
-    h += name(multi ? `${nodes.length} nodes` : `Node ${n.id}`) + (multi ? '' : xy('x', n.x) + xy('y', n.y))
+    h += name(`Node ${n.id}`) + xy('x', n.x) + xy('y', n.y)
       + pick('sup', 'Support', [['free', 'Free'], ['pin', 'Pinned'], ['roller', 'Roller'], ['fixed', 'Fixed'], ...(sp === '' ? [['', 'Other (see Properties)', true]] : [])], sp);
   }
   if (mbs.length) {
-    const mb = mbs[0], multi = mbs.length > 1, M = st.model;
+    const mb = mbs[0], M = st.model;
     const kind = x => (x.tensionOnly ? 'cable' : x.hingeI && x.hingeJ ? 'truss' : 'frame');
-    h += name(multi ? `${mbs.length} members` : `Member ${mb.id}`, multi ? '' : `${MEMBER_KINDS[kind(mb)]} · ${fLen(memberFrame(mb).L)}`)
-      + pick('m-mat', 'Material', [['', '— none —'], ...M.materials.map(x => [x.id, x.name])], same(mbs, x => x.material))
-      + pick('m-sec', 'Section', [['', '— none —'], ...M.sections.map(x => [x.id, x.name])], same(mbs, x => x.section));
+    h += name(`Member ${mb.id}`, `${MEMBER_KINDS[kind(mb)]} · ${fLen(memberFrame(mb).L)}`)
+      + pick('m-mat', 'Material', [['', '— none —'], ...M.materials.map(x => [x.id, x.name])], mb.material)
+      + pick('m-sec', 'Section', [['', '— none —'], ...M.sections.map(x => [x.id, x.name])], mb.section);
   }
   return h + hint;
 }
