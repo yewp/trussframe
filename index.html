@@ -74,7 +74,8 @@ button, input, select { font: inherit; color: inherit; }
 
 /* header */
 header {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
+  --hgap: 16px; /* between the header's items, and between Model ▾ and the result views (.views) */
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px var(--hgap);
   padding-block: 8px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
   border-bottom: 1px solid var(--line); background: var(--panel);
 }
@@ -123,10 +124,11 @@ input[type=number] { font-family: var(--font-data); }
 .seg button { border: 0; background: var(--panel); padding: 4px 10px; cursor: pointer; border-right: 1px solid var(--line); }
 .seg button:last-child { border-right: 0; }
 .seg button.on { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
-/* the N, V, M and δ views are icons (index.html): a slice of a member, gray, with the force on each of its faces, and for
-   δ a cantilever, straight in gray and deflected. In the text's color, so they follow the theme and turn blue when on */
+/* the N, V, M, δ and IL views are icons (index.html): a slice of a member, gray, with the force on each of its faces; for
+   δ a cantilever, straight in gray and deflected; for IL a unit load over a beam, gray, and the influence line below it,
+   peaking under the load. In the text's color, so they follow the theme and turn blue when on */
 .seg button.vb { padding: 4px 6px; }
-.seg .vi { display: inline-block; width: 22px; height: 14px; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.seg .vi { display: inline-block; width: 22px; height: 14px; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .seg .vi .sl { fill: currentColor; stroke: none; opacity: .38; }
 .seg .vi .hd { fill: currentColor; stroke: none; }
 .seg .vi .ul { opacity: .38; }
@@ -335,11 +337,13 @@ textarea.ftl { width: 100%; height: 160px; font-family: var(--font-data); font-s
 #view .lbl-id, #view-cursor .lbl-id, .rep-svg .lbl-id { fill: var(--muted); font-size: 10px; }
 #view .lbl-sel, #view-cursor .lbl-sel, .rep-svg .lbl-sel { fill: var(--select); }
 
-/* view buttons; the Model view's ▾ (what it shows) sits right after Model and lights up with it */
+/* view buttons; the Model view's ▾ (what it shows) sits right after Model and lights up with it. Three groups, apart by
+   the header's own gap, as the items of the header's other row are: Model and its ▾; the diagrams N, V, M and δ with
+   its ▾; the influence lines (and Check). Each group has round corners */
 .segwrap { display: flex; }
+.views { display: flex; gap: var(--hgap, 16px); }
 .seg button.model-drop { padding: 4px 6px; margin-left: -1px; }
 .seg button.model-drop.on { background: var(--accent-soft); color: var(--accent); }
-.segwrap .seg { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .seg-drop { border: 1px solid var(--line); border-left: 1px solid var(--line); border-radius: 0 4px 4px 0; margin-left: -1px; background: var(--panel); padding: 4px 7px; cursor: pointer; }
 .seg-drop:hover { border-color: var(--accent); }
 .seg-drop.on { background: var(--accent-soft); color: var(--accent); }
@@ -772,7 +776,7 @@ table.mx caption { caption-side: top; text-align: left; font-family: var(--font-
 @media (max-height: 500px) and (orientation: landscape) and (min-width: 561px) {
   .only-phone { display: inline-flex !important; }
   .app:not(.more) header .xtra, .app:not(.more) footer .arrowctl, footer #unit-note, .brand, footer .go-xy { display: none; }
-  header { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-block: 4px; gap: 6px 10px; }
+  header { --hgap: 10px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-block: 4px; gap: 6px var(--hgap); }
   .app.more header { flex-wrap: wrap; }
   header .pl { display: none; } header .ps { display: inline; }
   footer { padding-block: 1px; gap: 4px 12px; flex-wrap: nowrap; }
@@ -885,17 +889,22 @@ html, body { margin: 0; }
     <label class="inline" for="case-sel" title="Load case or combination shown"><span class="lg">Load case</span> <select id="case-sel"></select></label>
     <button class="btn icon only-phone" id="btn-more" title="Show or hide the less-used buttons" aria-label="More buttons" aria-expanded="false">⋯</button>
     <div class="segwrap split">
-    <div class="seg" id="view-seg" role="group" aria-label="View">
+    <div class="views" id="view-seg" role="group" aria-label="View">
+      <div class="seg">
       <button data-view="model" class="on">Model</button>
       <button class="model-drop" id="btn-custom-opts" title="Choose what the Model view shows with the structure: loads, deformed shape, N, V, M diagrams, reactions" aria-label="Model view contents" aria-haspopup="true" aria-expanded="false">▾</button>
+      </div>
+      <div class="seg">
       <button class="vb" data-view="N" title="Axial force N" aria-label="Axial force N"><svg class="vi" viewBox="0 0 28 18" aria-hidden="true" focusable="false"><rect class="sl" x="11" y="3" width="6" height="12"/><path d="M8.2 9H5M19.8 9H23"/><path class="hd" d="M.8 9L5 5.2v7.6zM27.2 9L23 5.2v7.6z"/></svg></button>
       <button class="vb" data-view="V" title="Shear force V" aria-label="Shear force V"><svg class="vi" viewBox="0 0 28 18" aria-hidden="true" focusable="false"><rect class="sl" x="11" y="3" width="6" height="12"/><path d="M6.5 16V6M21.5 2v10"/><path class="hd" d="M6.5 1L3 6.5h7zM21.5 17L18 11.5h7z"/></svg></button>
       <button class="vb" data-view="M" title="Bending moment M" aria-label="Bending moment M"><svg class="vi" viewBox="0 0 28 18" aria-hidden="true" focusable="false"><rect class="sl" x="11" y="4.5" width="6" height="11"/><path d="M9.5 16.8C4.5 16.3 2.6 12.8 2.6 10S4.2 4.4 8.2 3.6M18.5 16.8C23.5 16.3 25.4 12.8 25.4 10S23.8 4.4 19.8 3.6"/><path class="hd" d="M11.8 3.4L7.4.6l.5 6.1zM16.2 3.4l4.4-2.8-.5 6.1z"/></svg></button>
       <button class="vb" data-view="deformed" title="Deflection δ: the deformed shape" aria-label="Deflection δ, the deformed shape"><svg class="vi" viewBox="0 0 28 18" aria-hidden="true" focusable="false"><path class="ul" d="M3 5.5H26"/><path d="M3 1.5v10M3 5.5C11 5.5 18 8 26 14"/></svg></button>
       <button class="model-drop" id="btn-def-opts" title="Choose the values written on the deformed shape: none, total, Dx, Dy, Du, Dv or the rotation Rz" aria-label="Deformed shape values" aria-haspopup="true" aria-expanded="false">▾</button>
-      <button data-view="R" title="Reactions"><span class="lg">Reactions</span><span class="sm">R</span></button>
-      <button data-view="influence" title="Influence lines: click a support (reaction) or a point on a member (M, V, N) to see how it changes as a unit load moves across the structure"><span class="lg">Influence</span><span class="sm">IL</span></button>
+      </div>
+      <div class="seg">
+      <button class="vb" data-view="influence" title="Influence lines: click a support (reaction) or a point on a member (M, V, N) to see how it changes as a unit load moves across the structure" aria-label="Influence lines"><svg class="vi" viewBox="0 0 28 18" aria-hidden="true" focusable="false"><path class="ul" d="M2 8H26"/><path d="M2 8L10 16.5 26 8M10 .8v2.4"/><path class="hd" d="M10 6.6l-3-4h6z"/></svg></button>
       <button data-view="check" title="Member check, steel (AISC 360-22) and wood (NDS 2024): each member colored by its worst ratio over the combinations (green within, amber over 0.9, red failing)"><span class="pl">Check</span><span class="ps">✓</span></button>
+      </div>
     </div>
     <div class="menu" id="custom-menu" hidden></div>
     <div class="menu" id="def-menu" hidden></div>
@@ -10217,7 +10226,7 @@ function render(cursorOnly = false) {
     const sel = st.sel.members.has(mb.id);
     // deleting a node also deletes its members, so they turn red with it
     const del = (hd && hd.kind === 'member' && hd.id === mb.id) || (bd && bd.members.has(mb.id)) || delNode(mb.i) || delNode(mb.j);
-    const faded = custom ? !!R && ['N', 'V', 'M', 'deformed'].some(has) : view === 'influence' ? !!st.infl : showResults && view !== 'R';
+    const faded = custom ? !!R && ['N', 'V', 'M', 'deformed'].some(has) : view === 'influence' ? !!st.infl : showResults;
     // a cable is drawn thinner; in the results of one load case or combination, a slack one is dashed and says so
     const cable = !!mb.tensionOnly;
     const slack = cable && !!R && Array.isArray(R.slack) && R.slack.includes(mb.id) && (custom ? ['N', 'V', 'M', 'deformed'].some(has) : showResults && view !== 'influence' && view !== 'check');
@@ -10298,7 +10307,7 @@ function render(cursorOnly = false) {
   const haloLayer = el('g', { 'pointer-events': 'none' });
   g.appendChild(haloLayer);
   g.appendChild(dimLayer);
-  if (R && (view === 'R' || has('R') || ro.reactionsAll)) drawReactions(g, C, haloLayer);
+  if (R && (has('R') || ro.reactionsAll)) drawReactions(g, C, haloLayer); // (Model ▾ → Reactions, or Display → on every view)
 
   // nodes
   for (const n of m.nodes) {
@@ -10986,8 +10995,6 @@ function legendText() {
   const v = st.view;
   if (st.results.envelope) {
     if (v === 'deformed') return 'An envelope has no single deformed shape: pick a load case or combination.';
-    if (v === 'R') return displayOpts().reactText ? `Reaction envelope: max / min [${unit('force')}, ${unit('moment')}], Rx to the right, Ry up, M counterclockwise positive`
-      : `Reaction envelope [${unit('force')}, ${unit('moment')}]: each arrow is the larger of max and min; the second value is negative where the reaction also acts the other way`;
     const q = { N: `Axial force N [${unit('force')}]`, V: `Shear force V [${unit('force')}]`, M: `Bending moment M [${unit('moment')}]` }[v];
     return q ? `${q} envelope — max solid, min dashed` : '';
   }
@@ -10998,7 +11005,6 @@ function legendText() {
   if (v === 'N') return `Axial force N [${unit('force')}] — tension +`;
   if (v === 'V') return `Shear force V [${unit('force')}]`;
   if (v === 'M') return `Bending moment M [${unit('moment')}] — drawn on the ${mSideName()} side`;
-  if (v === 'R') return `Support reactions [${unit('force')}, ${unit('moment')}]${displayOpts().reactText ? ': Rx to the right, Ry up, M counterclockwise positive' : ''}`;
   if (v === 'custom' || v === 'model') { // the Model view with results ticked in its ▾
     const ly = customLayers(), parts = [];
     const mono = css('--tension') === css('--compression');
@@ -13295,7 +13301,7 @@ function updateReadout(px, py) {
     return;
   }
   const modelDiagrams = st.view === 'model' && ['N', 'V', 'M', 'deformed'].some(k => customLayers()[k]);
-  if (!st.results || (st.view === 'model' && !modelDiagrams) || st.view === 'R') { ro.hidden = true; return; }
+  if (!st.results || (st.view === 'model' && !modelDiagrams)) { ro.hidden = true; return; }
   const hm = hitMember(px, py, 12);
   if (!hm) { ro.hidden = true; return; }
   const stations = st.results.stations.get(hm.mb.id);
