@@ -342,7 +342,10 @@ textarea.ftl { width: 100%; height: 160px; font-family: var(--font-data); font-s
    its ▾; the influence lines (and Check). Each group has round corners */
 .segwrap { display: flex; }
 .views { display: flex; gap: var(--hgap, 16px); }
-.seg button.model-drop { padding: 4px 6px; margin-left: -1px; }
+/* the ▾ beside Model and beside δ: the second half of a split button, with a line between the halves (the first half's
+   own border) and a drawn arrow, bigger than the text ▾ and the same on every device */
+.seg button.model-drop { padding: 4px 8px; }
+.seg .dd { display: inline-block; width: 10px; height: 6px; vertical-align: 1px; fill: currentColor; }
 .seg button.model-drop.on { background: var(--accent-soft); color: var(--accent); }
 .seg-drop { border: 1px solid var(--line); border-left: 1px solid var(--line); border-radius: 0 4px 4px 0; margin-left: -1px; background: var(--panel); padding: 4px 7px; cursor: pointer; }
 .seg-drop:hover { border-color: var(--accent); }
@@ -892,14 +895,14 @@ html, body { margin: 0; }
     <div class="views" id="view-seg" role="group" aria-label="View">
       <div class="seg">
       <button data-view="model" class="on">Model</button>
-      <button class="model-drop" id="btn-custom-opts" title="Choose what the Model view shows with the structure: loads, deformed shape, N, V, M diagrams, reactions" aria-label="Model view contents" aria-haspopup="true" aria-expanded="false">▾</button>
+      <button class="model-drop" id="btn-custom-opts" title="Choose what the Model view shows with the structure: loads, deformed shape, N, V, M diagrams, reactions" aria-label="Model view contents" aria-haspopup="true" aria-expanded="false"><svg class="dd" viewBox="0 0 10 6" aria-hidden="true" focusable="false"><path d="M0 0h10L5 6z"/></svg></button>
       </div>
       <div class="seg">
       <button class="vb" data-view="N" title="Axial force N" aria-label="Axial force N"><svg class="vi" viewBox="0 0 28 18" aria-hidden="true" focusable="false"><rect class="sl" x="11" y="3" width="6" height="12"/><path d="M8.2 9H5M19.8 9H23"/><path class="hd" d="M.8 9L5 5.2v7.6zM27.2 9L23 5.2v7.6z"/></svg></button>
       <button class="vb" data-view="V" title="Shear force V" aria-label="Shear force V"><svg class="vi" viewBox="0 0 28 18" aria-hidden="true" focusable="false"><rect class="sl" x="11" y="3" width="6" height="12"/><path d="M6.5 16V6M21.5 2v10"/><path class="hd" d="M6.5 1L3 6.5h7zM21.5 17L18 11.5h7z"/></svg></button>
       <button class="vb" data-view="M" title="Bending moment M" aria-label="Bending moment M"><svg class="vi" viewBox="0 0 28 18" aria-hidden="true" focusable="false"><rect class="sl" x="11" y="4.5" width="6" height="11"/><path d="M9.5 16.8C4.5 16.3 2.6 12.8 2.6 10S4.2 4.4 8.2 3.6M18.5 16.8C23.5 16.3 25.4 12.8 25.4 10S23.8 4.4 19.8 3.6"/><path class="hd" d="M11.8 3.4L7.4.6l.5 6.1zM16.2 3.4l4.4-2.8-.5 6.1z"/></svg></button>
       <button class="vb" data-view="deformed" title="Deflection δ: the deformed shape" aria-label="Deflection δ, the deformed shape"><svg class="vi" viewBox="0 0 28 18" aria-hidden="true" focusable="false"><path class="ul" d="M3 5.5H26"/><path d="M3 1.5v10M3 5.5C11 5.5 18 8 26 14"/></svg></button>
-      <button class="model-drop" id="btn-def-opts" title="Choose the values written on the deformed shape: none, total, Dx, Dy, Du, Dv or the rotation Rz" aria-label="Deformed shape values" aria-haspopup="true" aria-expanded="false">▾</button>
+      <button class="model-drop" id="btn-def-opts" title="Choose the values written on the deformed shape: none, total, Dx, Dy, Du, Dv or the rotation Rz" aria-label="Deformed shape values" aria-haspopup="true" aria-expanded="false"><svg class="dd" viewBox="0 0 10 6" aria-hidden="true" focusable="false"><path d="M0 0h10L5 6z"/></svg></button>
       </div>
       <div class="seg">
       <button class="vb" data-view="influence" title="Influence lines: click a support (reaction) or a point on a member (M, V, N) to see how it changes as a unit load moves across the structure" aria-label="Influence lines"><svg class="vi" viewBox="0 0 28 18" aria-hidden="true" focusable="false"><path class="ul" d="M2 8H26"/><path d="M2 8L10 16.5 26 8M10 .8v2.4"/><path class="hd" d="M10 6.6l-3-4h6z"/></svg></button>
