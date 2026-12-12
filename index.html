@@ -234,7 +234,24 @@ aside { border-left: 1px solid var(--line); display: grid; grid-template-rows: a
 .sec-view text { font-family: var(--font-data); font-size: 10.5px; fill: var(--ink); }
 .sec-view .tg { fill: var(--muted); }
 .sec-view .un { fill: var(--muted); font-size: 9.5px; }
-.shape-table { margin-top: 6px; } .tb-pick { flex-wrap: nowrap; gap: 4px; } .tb-pick select { flex: 1; min-width: 0; }
+.tb-pick { flex-wrap: nowrap; gap: 4px; } .tb-pick select { flex: 1; min-width: 0; }
+/* the Sections tab: the search for a table shape, and what it finds */
+.sec-find { display: flex; flex-direction: column; gap: 4px; }
+#sc-find { width: 100%; border: 1px solid var(--line); background: var(--panel); border-radius: 4px; padding: 5px 8px; font: inherit; color: var(--ink); }
+.sec-found { max-height: 240px; overflow-y: auto; border: 1px solid var(--line); border-radius: 4px; padding: 3px; background: var(--panel); }
+.sec-found .mi { gap: 10px; }
+.sec-found .mi .meta { color: var(--muted); font-size: 12px; text-align: right; }
+.sec-found .mi:focus-visible, .sec-found .mi:hover { background: var(--accent-soft); }
+.sec-found .hint { padding: 4px 8px; margin: 0; }
+/* a table size's dimensions: shown, not edited (Edit dimensions makes it the user's own) */
+.fields input[readonly] { border-color: transparent; background: transparent; padding-left: 0; color: var(--ink); -moz-appearance: textfield; appearance: textfield; pointer-events: none; }
+.fields input[readonly]::-webkit-inner-spin-button, .fields input[readonly]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.sec-edit { flex-wrap: nowrap; align-items: center; gap: 8px; }
+.sec-edit .hint { flex: 1; margin: 0; }
+.sec-edit .btn { flex: none; }
+/* Delete asks first when members use the section */
+.sec-del-ask { border: 1px solid var(--danger); border-radius: 6px; padding: 8px 10px; display: flex; flex-direction: column; gap: 8px; }
+.sec-del-ask p { margin: 0; line-height: 1.45; }
 .sec-props { width: 100%; }
 .sec-props th { text-align: left; font-weight: 500; width: 4.5em; }
 .sec-props td { text-align: right; font-family: var(--font-data); }
@@ -387,6 +404,17 @@ textarea.ftl { width: 100%; height: 160px; font-family: var(--font-data); font-s
 .units-foot { display: flex; justify-content: center; gap: 40px; padding: 10px; border-top: 1px solid var(--line); }
 .units-foot .btn { min-width: 90px; }
 @media (max-width: 560px) { .units-group { grid-template-columns: auto 1fr; } }
+/* Display (File ▸ Display…): a window as Units', the theme and the drawing options in boxes as its rows are; two
+   columns (the theme and the M and V values; the drawing), one on a phone */
+.dialog.display-dialog { width: min(760px, 100%); height: auto; max-height: 100%; grid-template-rows: auto minmax(0, 1fr) auto; }
+#display-body { padding: 12px 18px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); gap: 8px 10px; align-items: start; }
+.disp-col { display: grid; gap: 8px; min-width: 0; }
+.disp-group { border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px 8px; }
+.disp-group h3 { margin: 2px 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+.disp-group .chk { gap: 8px; min-height: 28px; cursor: pointer; }
+#display-body > .hint { grid-column: 1 / -1; margin: 2px 0 0; }
+@media (pointer: coarse) { .disp-group .chk { min-height: 36px; } }
+@media (max-width: 560px) { #display-body { grid-template-columns: minmax(0, 1fr); padding: 10px 12px; } }
 .menu-sep { border: 0; border-top: 1px solid var(--line); margin: 4px 0; width: 100%; }
 #beam-print-menu { min-width: 280px; overflow-x: hidden; max-height: min(70vh, 520px); }
 
@@ -706,11 +734,35 @@ table.mx caption { caption-side: top; text-align: left; font-family: var(--font-
 #report .bs-print summary { list-style: none; font-size: 11pt; padding: 0 0 4pt; }
 #report .bs-print summary::-webkit-details-marker { display: none; }
 #report .bs-print .bs-table tbody tr:hover td { background: none; }
+/* report preview (Report): the report on its paper, as it prints (the print's 14 mm margins), on a desk; the title
+   and model, and each case, combination and envelope, start a sheet of their own, as they start a new page */
+@media screen {
+  .dialog-body.rp-body { background: var(--grid); padding: 20px 20px 40px; }
+  #report-dlg #report { display: block; width: 210mm; margin: 0 auto; background: none; }
+  #report-dlg #report.letter { width: 8.5in; }
+  #report-dlg #report > section { box-sizing: border-box; min-height: 297mm; padding: 14mm; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .2), 0 4px 16px rgb(0 0 0 / .12); }
+  #report-dlg #report.letter > section { min-height: 11in; }
+  #report-dlg #report > section + section { margin-top: 20px; }
+}
+/* phones: the report at the phone's width, to read (it prints on paper all the same) */
+@media screen and (max-width: 600px) {
+  #rp-note { display: none; }
+  .dialog-body.rp-body { padding: 10px 8px 24px; }
+  #report-dlg #report, #report-dlg #report.letter { width: auto; }
+  #report-dlg #report > section, #report-dlg #report.letter > section { min-height: 0; padding: 16px 14px; }
+  #report-dlg #report > section + section { margin-top: 10px; }
+  #report-dlg #report .figs { grid-template-columns: 1fr; }
+  #report-dlg #report table { display: block; overflow-x: auto; }
+}
 @media print {
   @page { margin: 14mm; }
   html, body { height: auto; background: #fff; }
-  .app, .overlay, .toast { display: none !important; }
+  .app, .overlay:not(#report-dlg), .toast { display: none !important; }
   #report { display: block; }
+  /* printed from the report preview: the report alone, nothing of the preview around it */
+  #report-dlg, #report-dlg .dialog, #report-dlg .rp-body { all: unset; display: block; }
+  #report-dlg .dialog-head { display: none; }
+  #report-dlg #report { zoom: 1 !important; }
 }
 
 @media (max-width: 900px) {
@@ -882,10 +934,9 @@ html, body { margin: 0; }
         <button class="mi not-phone" id="btn-dxf-out" title="Save the model as a DXF drawing for AutoCAD and other CAD programs">Export DXF</button>
         <hr class="menu-sep">
         <button class="mi" id="btn-units" title="Units and number formatting: choose the unit and number format of each quantity, or a preset (SI, kN-m, US)">Units… <span class="hint" id="units-sum"></span></button>
-        <button class="mi" id="btn-display" title="Light, dark or black-on-white display, and what the drawing shows" aria-haspopup="true" aria-expanded="false">Display…</button>
+        <button class="mi" id="btn-display" title="Light, dark or black-on-white display, and what the drawing shows">Display…</button>
         <button class="mi" id="btn-settings" title="Settings: analysis defaults, touch screen, performance">Settings…</button>
       </div>
-      <div class="menu" id="display-menu" hidden></div>
       <input type="file" id="file-in" accept=".ftl,.json,.fsj,.txt" hidden>
       <input type="file" id="dxf-in" accept=".dxf,.txt" hidden>
     </div>
@@ -916,7 +967,7 @@ html, body { margin: 0; }
       <button class="btn" id="btn-steps" title="Show the solution step by step: the stiffness method, or the method of joints for a truss">Step-by-step</button>
       <button class="btn" id="btn-beam" title="Beam solver: select a member, or members in one straight line, to see its reactions, shear, moment and deflection like a beam calculator">Beam</button>
       <div class="split">
-        <button class="btn" id="btn-report" title="Print or save a PDF report">Report</button><button class="btn" id="btn-report-opts" title="Choose what goes in the report" aria-label="Report contents" aria-haspopup="true" aria-expanded="false">▾</button>
+        <button class="btn" id="btn-report" title="See the report as it prints, then print it or save a PDF">Report</button><button class="btn" id="btn-report-opts" title="Choose what goes in the report" aria-label="Report contents" aria-haspopup="true" aria-expanded="false">▾</button>
         <div class="menu" id="report-menu" hidden></div>
       </div>
     </div>
@@ -1077,7 +1128,15 @@ html, body { margin: 0; }
   <div class="dialog units-dialog" role="dialog" aria-modal="true" aria-labelledby="units-title">
     <div class="dialog-head"><h2 id="units-title">Units &amp; number formatting</h2></div>
     <div class="dialog-body" id="units-body"></div>
-    <div class="units-foot"><button class="btn primary" id="units-ok">OK</button><button class="btn" id="units-cancel">Cancel</button></div>
+    <div class="units-foot"><button class="btn primary" id="units-ok">Apply</button><button class="btn" id="units-cancel">Cancel</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="display-dlg" hidden>
+  <div class="dialog display-dialog" role="dialog" aria-modal="true" aria-labelledby="display-title">
+    <div class="dialog-head"><h2 id="display-title">Display</h2></div>
+    <div class="dialog-body" id="display-body"></div>
+    <div class="units-foot"><button class="btn primary" id="display-ok">Apply</button><button class="btn" id="display-cancel">Cancel</button></div>
   </div>
 </div>
 
@@ -1122,6 +1181,22 @@ html, body { margin: 0; }
   </div>
 </div>
 
+<!-- Report: the report as it prints, on paper; its own element, #report, sits in rp-body while this is open -->
+<div class="overlay" id="report-dlg" hidden>
+  <div class="dialog report-dialog" role="dialog" aria-modal="true" aria-labelledby="report-title">
+    <div class="dialog-head">
+      <h2 id="report-title">Report</h2>
+      <span class="hint" id="rp-note"></span>
+      <div class="split">
+        <button class="btn" id="rp-contents" title="Choose what goes in the report" aria-haspopup="true" aria-expanded="false">Contents ▾</button>
+        <div class="menu right" id="rp-menu" hidden></div>
+      </div>
+      <button class="btn primary" id="rp-print">Print / PDF</button>
+      <button class="btn" id="rp-close">Close</button>
+    </div>
+    <div class="dialog-body rp-body" id="rp-body"></div>
+  </div>
+</div>
 
 <div id="report"></div>
 
@@ -13866,7 +13941,7 @@ for (const type of ['keydown', 'keyup']) window.addEventListener(type, e => {
   svg.dispatchEvent(new PointerEvent('pointermove', { clientX: st.mouseClient[0], clientY: st.mouseClient[1], shiftKey: type === 'keydown', bubbles: true }));
 });
 window.addEventListener('keydown', e => {
-  if ((e.target.matches && e.target.matches('input, select, textarea')) || !$('#steps').hidden || !$('#keys-dlg').hidden || e.key === '?') return;
+  if ((e.target.matches && e.target.matches('input, select, textarea')) || !$('#steps').hidden || !$('#keys-dlg').hidden || !$('#report-dlg').hidden || e.key === '?') return;
   const k = e.key.toLowerCase();
   // during a move / copy / rotate / mirror: Esc, K (keep the original), numbers typed for it, Enter
   if (st.xcmd && !(e.ctrlKey || e.metaKey || e.altKey)) {
@@ -14340,7 +14415,7 @@ function renderUnits() {
 }
 // the Units dialog, as Ftool's: the SI, kN-m and US buttons set every unit and format (SI and kN-m pick the SI
 // system, US the US one); each row picks a unit from its system's list and a number format. The influence
-// line rows have a format only. Nothing changes until OK.
+// line rows have a format only. Nothing changes until Apply.
 function openUnits() {
   let draft = copyCfg(st.unitCfg);
   const body = $('#units-body');
@@ -14606,7 +14681,7 @@ function panelProps() {
         const same = mbs.every(x => (x.pretension || 0) === (mb.pretension || 0));
         return `<div class="fields"><label for="m-pre" title="The force the cable is tightened to (turnbuckle, gauge) before any load: with no load on the structure it carries this. It also sets how much the cable sags under its own weight, which makes it softer (Settings ▸ Straight cables). Blank or 0: none: a straight cable, just taut.">Pretension T<sub>0</sub></label><input type="number" id="m-pre" step="any" min="0" value="${same && mb.pretension > 0 ? uv('force', mb.pretension) : ''}" placeholder="${same ? 'none' : '(differ)'}"><span class="unit">${unit('force')}</span></div>
         ${pretensionNote(mbs)}
-        ${designShown() && mbs.some(x => !steelCheckable(x).rod && !ropeOf(x)) ? '<p class="hint">For the rod check (yielding and the threads), give it a steel material and a steel rod section: Sections ▸ Shape ▸ Steel rods.</p>' : ''}`; })() : ''}
+        ${designShown() && mbs.some(x => !steelCheckable(x).rod && !ropeOf(x)) ? '<p class="hint">For the rod check (yielding and the threads), give it a steel material and a steel rod section: Sections ▸ Kind ▸ Steel rods.</p>' : ''}`; })() : ''}
     </div>
     ${cab ? '' : (() => { // deformation constraints, as Ftool's: flexible (axial, shear) or rigid
       const ds = mbs.map(x => memberDeform(x)), all = k => ds.every(k), some = k => ds.some(k);
@@ -14815,9 +14890,29 @@ function panelDims(dms) {
   <button class="btn danger" id="m-del">Delete ${multi ? 'dimension lines' : 'dimension line'}</button>`;
 }
 
+// The search for a table shape (Sections tab): the matches follow what is typed; Enter takes the first, ↓ and ↑ go
+// through them, Esc clears; they hide when the cursor leaves the box. A press on a match keeps the cursor in the box
+// (so the list is still there when the click lands).
+panel.addEventListener('input', e => { if (e.target.id === 'sc-find') showFound(e.target.value); });
+panel.addEventListener('focusin', e => { if (e.target.id === 'sc-find' && e.target.value.trim()) showFound(e.target.value); });
+panel.addEventListener('focusout', e => {
+  const box = e.target.closest && e.target.closest('.sec-find');
+  if (box && !box.contains(e.relatedTarget)) setTimeout(() => { const l = document.getElementById('sc-found'); if (l && !box.contains(document.activeElement)) l.hidden = true; }, 150);
+});
+panel.addEventListener('mousedown', e => { if (e.target.closest && e.target.closest('#sc-found')) e.preventDefault(); });
+panel.addEventListener('keydown', e => {
+  const t = e.target, l = document.getElementById('sc-found');
+  if (!l || !(t.id === 'sc-find' || l.contains(t))) return;
+  const items = [...l.querySelectorAll('[data-act="sec-find"]')], i = items.indexOf(t);
+  if (e.key === 'Enter' && t.id === 'sc-find') { e.preventDefault(); if (items[0]) items[0].click(); }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); if (l.hidden && t.id === 'sc-find') showFound(t.value); const n = l.querySelectorAll('[data-act="sec-find"]'); if (n[i + 1]) n[i + 1].focus(); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); if (i > 0) items[i - 1].focus(); else document.getElementById('sc-find').focus(); }
+  else if (e.key === 'Escape') { e.preventDefault(); const inp = document.getElementById('sc-find'); inp.value = ''; showFound(''); inp.focus(); }
+});
 // property panel edits
 panel.addEventListener('change', e => {
   const t = e.target, id = t.id, v = t.type === 'checkbox' ? t.checked : t.value, f = parseFloat(t.value) || 0;
+  if (id === 'sc-find' || id === 'sec-move') return; // (the search for a shape, and where a deleted section's members go: nothing changes yet)
   if (st.tab === 'loads' && id.startsWith('pr-')) { onParamChange(t, v, f); return; } // the Load parameters box (Loads tab)
   if (id === 'df-on' || id === 'df-live' || id === 'df-total') { // deflection: on or off, and the limits (blank: the defaults)
     commit(() => { const d = { ...(st.model.design || {}) };
@@ -15038,17 +15133,82 @@ function woodValueFields(mat) {
 function panelSections() {
   const m = st.model, cur = m.sections.find(x => x.id === st.libSel.sections) || m.sections[0];
   if (cur) st.libSel.sections = cur.id;
+  if (!cur || st.secDelAsk !== cur.id) st.secDelAsk = null; // (a delete waits for its answer only while its section is shown)
   const uses = id => m.members.filter(x => x.section === id).length;
-  const props = cur ? sectionTable(cur) : '';
+  const props = cur ? sectionTable(cur) : '', fixed = cur && kindOf(cur) !== 'own'; // fixed: a table's size, its dimensions as listed
   return `<div class="row"><h3 style="flex:1">Sections</h3><button class="btn small" data-act="sec-add">Add section</button>${cur ? '<button class="btn small" data-act="sec-dup" title="A copy of this section, to change">Duplicate</button>' : ''}</div>
   <div class="list">${m.sections.map(x => `<div class="item ${cur && x.id === cur.id ? 'on' : ''}" data-sec="${x.id}"><span>${esc(x.name)}</span><span class="meta">${x.cat && WOOD_KEYS.has(x.cat.type) ? 'Wood' : x.cat && ROD_KEYS.has(x.cat.type) ? 'Steel rod' : x.cat && x.cat.rope ? (x.cat.rope.family === 'A586' ? 'Structural strand' : x.cat.rope.family === 'A603' ? 'Wire rope' : 'Wire rope ' + x.cat.rope.family.replace('-', ' ')) : x.cat && SHAPE_TYPES.find(([k]) => k === x.cat.type) ? 'AISC ' + x.cat.type : SECTION_NAMES[x.type]} · ${uses(x.id)} used</span></div>`).join('') || '<p class="hint">No sections yet.</p>'}</div>
-  ${cur ? `<div class="box"><div class="fields">
+  ${cur ? `<div class="box">${sectionFind()}<div class="fields">
     <label for="sc-name">Name</label><input type="text" id="sc-name" value="${esc(cur.name)}"><span></span>
+    <label for="sc-kind">Kind</label>${kindSelect(cur)}<span></span>
     <label for="sc-type">Shape</label>${shapeSelect(cur)}<span></span>
-  </div>${shapeTableBox(cur)}<div class="fields">
-    ${SECTION_FIELDS[cur.type].map(([k, label, q = 'dim']) => `<label for="sd-${k}">${label}</label>${num('sd-' + k, uv(q, cur.dims[k]))}<span class="unit">${unit(q)}</span>`).join('')}
-  </div>${['I', 'C', 'box'].includes(cur.type) ? `<label class="chk" title="Turn the section 90° in the frame, so the frame bends it about its weak axis: an I-section or channel lying flat, a rectangular box on its long side. The analysis and the steel check (AISC F6, or F7 for a box) follow."><input type="checkbox" id="sc-weak" ${cur.weak ? 'checked' : ''}> Turned 90°: bent about its weak axis</label>` : ''}${cur.type === 'I' && !(cur.cat && cur.cat.A > 0) && designShown() ? `<label class="chk" title="An I-shape of your own dimensions is checked as welded plates (AISC's built-up shapes): the flanges' limits with kc (Table B4.1a case 2, B4.1b case 11) and φv 0.90 in shear (G2.1(b)). Tick it for a rolled shape that is not in the table: the rolled limits, and φv 1.00 for a stocky web (G2.1(a)). A shape from the table is rolled."><input type="checkbox" id="sc-rolled" ${cur.rolled ? 'checked' : ''}> Rolled shape <span class="hint">(else welded plates, for the steel check)</span></label>` : ''}${sectionView(cur)}${props}
-  <div class="row"><button class="btn small" data-act="sec-assign">Assign to selected members</button><button class="btn small" data-act="sec-assign-all" title="Give every member this section">Assign to all</button><button class="btn small danger" data-act="sec-del">Delete</button></div></div>` : ''}`;
+    ${shapeTableBox(cur)}
+    ${SECTION_FIELDS[cur.type].map(([k, label, q = 'dim']) => `<label for="sd-${k}">${label}</label>${fixed ? `<input type="number" id="sd-${k}" value="${uv(q, cur.dims[k]) ?? 0}" readonly tabindex="-1" title="As the table lists it: Edit dimensions to change it">` : num('sd-' + k, uv(q, cur.dims[k]))}<span class="unit">${unit(q)}</span>`).join('')}
+  </div>${fixed ? editDimsRow(cur) : ''}${['I', 'C', 'box'].includes(cur.type) ? `<label class="chk" title="Turn the section 90° in the frame, so the frame bends it about its weak axis: an I-section or channel lying flat, a rectangular box on its long side. The analysis and the steel check (AISC F6, or F7 for a box) follow."><input type="checkbox" id="sc-weak" ${cur.weak ? 'checked' : ''}> Turned 90°: bent about its weak axis</label>` : ''}${cur.type === 'I' && !(cur.cat && cur.cat.A > 0) && designShown() ? `<label class="chk" title="An I-shape of your own dimensions is checked as welded plates (AISC's built-up shapes): the flanges' limits with kc (Table B4.1a case 2, B4.1b case 11) and φv 0.90 in shear (G2.1(b)). Tick it for a rolled shape that is not in the table: the rolled limits, and φv 1.00 for a stocky web (G2.1(a)). A shape from the table is rolled."><input type="checkbox" id="sc-rolled" ${cur.rolled ? 'checked' : ''}> Rolled shape <span class="hint">(else welded plates, for the steel check)</span></label>` : ''}${sectionView(cur)}${props}
+  ${sectionDeleteRow(cur)}</div>` : ''}`;
+}
+// Delete, Assign to selected and Assign to all; or, when Delete was pressed for a section that members use, the
+// question: move them to another section (the first other one, or the one picked) and delete, delete anyway (they
+// are left with no section), or cancel
+function sectionDeleteRow(cur) {
+  const m = st.model, users = m.members.filter(x => x.section === cur.id).map(x => x.id);
+  if (st.secDelAsk !== cur.id || !users.length) return `<div class="row"><button class="btn small" data-act="sec-assign">Assign to selected members</button><button class="btn small" data-act="sec-assign-all" title="Give every member this section">Assign to all</button><button class="btn small danger" data-act="sec-del">Delete</button></div>`;
+  const others = m.sections.filter(x => x.id !== cur.id), one = users.length === 1;
+  return `<div class="sec-del-ask" role="alertdialog" aria-labelledby="sec-del-q">
+    <p id="sec-del-q"><b>${esc(cur.name)}</b> is used by ${idList('member', users)}. ${others.length ? `Move ${one ? 'it' : 'them'} to another section and delete this one, or delete it anyway and leave ${one ? 'that member' : 'them'} without a section.` : `There is no other section to move ${one ? 'it' : 'them'} to: add one first, or delete it anyway and leave ${one ? 'that member' : 'them'} without a section (the model cannot be analyzed until ${one ? 'it gets' : 'they get'} one).`}</p>
+    ${others.length ? `<div class="fields"><label for="sec-move">Move ${one ? 'it' : 'them'} to</label><select id="sec-move">${others.map(x => opt(x.id, x.name, others[0].id)).join('')}</select><span></span></div>` : ''}
+    <div class="row">${others.length ? '<button class="btn small" data-act="sec-del-move">Move and delete</button>' : ''}<button class="btn small danger" data-act="sec-del-anyway">Delete anyway</button><button class="btn small" data-act="sec-del-cancel">Cancel</button></div>
+  </div>`;
+}
+// Under a table size's dimensions (shown, not editable): what they are, and the way to change them
+function editDimsRow(sec) {
+  const kind = kindOf(sec);
+  const what = kind === 'aisc' ? 'As published. The analysis uses the table\'s A and I<sub>x</sub>.' : kind === 'wood' ? 'The dressed (actual) size, as listed.'
+    : kind === 'rod' ? 'The nominal diameter, as listed.' : 'As listed: its metallic area and diameter, and its own E.';
+  return `<div class="row sec-edit"><span class="hint">${what}</span><button class="btn small" data-act="sec-own" title="Make it your own ${esc(SECTION_NAMES[sec.type])} with these dimensions, to change them. Its properties then come from its dimensions${kind === 'aisc' ? ' (its plates, without the root fillets)' : ''}, not from the table.">Edit dimensions</button></div>`;
+}
+// ---------- finding a table shape by its name ----------
+// Type part of a name (W14X90, w14x90, 2 x 10, HSS6X4, L4X4, 1 in rod, M20, W360X134) and pick from what matches:
+// the section becomes that shape, as with the lists below. Case, × and the spaces around an x are ignored (other
+// spaces count as hyphens: 5 1/8x21 is 5-1/8x21); a name that is the query comes first, then the names that start
+// with it, then those that hold it where a size starts, each in the tables' order.
+const findNorm = q => String(q || '').toUpperCase().replace(/×/g, 'X').replace(/\s*X\s*/g, 'X').trim().replace(/\s+/g, '-');
+let findIdx = null, findFor = null;
+function findIndex() {
+  if (findIdx && findFor === window.AISC_SHAPES) return findIdx; // (built again when the AISC table is another one)
+  findIdx = [];
+  for (const [type, rows] of Object.entries(shapeTable())) for (const row of rows) findIdx.push({ type, row, a: findNorm(row[0]), b: row[1] ? findNorm(row[1]) : '' });
+  findFor = window.AISC_SHAPES;
+  return findIdx;
+}
+function findShapes(q, max = 40) {
+  const n = findNorm(q), hits = [];
+  if (!n) return { list: [], total: 0 };
+  // (held inside a name: only where a size or a word starts, after the type's letters or a space: 14x90 finds
+  // W14X90 and 2x1 finds HSS2X1-1/2, but not W12X190 or L3-1/2X1/2)
+  const inside = k => { for (let i = k.indexOf(n, 1); i > 0; i = k.indexOf(n, i + 1)) if (/[A-WYZ-]/.test(k[i - 1])) return true; return false; };
+  const score = k => (!k ? 9 : k === n ? 0 : k.startsWith(n) ? 1 : n.length >= 2 && inside(k) ? 2 : 9);
+  for (const e of findIndex()) { const sc = Math.min(score(e.a), score(e.b)); if (sc < 9) hits.push([sc, e]); }
+  hits.sort((x, y) => x[0] - y[0]); // (a stable sort: the tables' order within each)
+  return { list: hits.slice(0, max).map(h => h[1]), total: hits.length };
+}
+// a table type's name, as the Shape list has it
+const typeName = type => ([...SHAPE_TYPES, ...WOOD_TYPES, ...ROD_TYPES, ...ROPE_TYPES].find(([k]) => k === type) || [type, type])[1];
+function foundHTML(q) {
+  const { list, total } = findShapes(q);
+  if (!list.length) return `<p class="hint">No table shape is called "${esc(q)}". Try W14X90, 2x10, HSS6X4 or 1 in rod.</p>`;
+  return list.map(e => `<button class="mi" role="option" data-act="sec-find" data-type="${esc(e.type)}" data-us="${esc(e.row[0])}"><span>${esc(shapeLabel(e.row))}</span><span class="meta">${esc(typeName(e.type))}${e.row[9] > 0 ? ' · ' + weightText(e.row[9] * LBFT) : ''}</span></button>`).join('')
+    + (total > list.length ? `<p class="hint">${total - list.length} more: type more of the name.</p>` : '');
+}
+function sectionFind() {
+  return `<div class="sec-find"><input type="search" id="sc-find" value="${esc(st.secFind || '')}" placeholder="Find a shape: W14X90, 2x10, HSS6X4…" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Find a table shape by its name, for this section" aria-controls="sc-found"><div id="sc-found" class="sec-found" role="listbox" hidden></div></div>`;
+}
+// the matches under the box as it is typed in (not a redraw of the panel, which would take the cursor away)
+function showFound(q) {
+  st.secFind = q;
+  const l = document.getElementById('sc-found'), t = String(q || '').trim();
+  if (!l) return;
+  l.innerHTML = t ? foundHTML(t) : ''; l.hidden = !t;
 }
 // The section's properties in mm units (strong axis = horizontal, through the centroid), from its plates or its
 // formula: A, ybar, Ix, Iy, Sx (top and bottom), Zx, rx, ry, J, As. Null entries are not known for that shape.
@@ -15094,6 +15254,9 @@ function sectionDetailPlates(sec) {
   const p = FrameSolver.sectionProps({ type: t, dims: d });
   return { A, h: H, w: W, ybar, xbar, Ix, Iy, SxTop: Ix / (H - ybar), SxBot: Ix / ybar, Zx, rx: Math.sqrt(Ix / A), ry: Math.sqrt(Iy / A), J, As: p.As };
 }
+const LBFT = 0.0145939029; // kN/m in 1 lb/ft
+// a weight per length (kN/m) in lb/ft, or in kg/m (the mass, as metric tables give it): a steel shape's, in what the search finds
+const weightText = w => (st.units === 'US' ? `${fsig(w / LBFT)} lb/ft` : `${fsig(w / 0.00980665)} kg/m`);
 function sectionTable(sec) {
   let p; try { p = sectionDetail(sec); } catch (e) { p = null; }
   if (!p || !(p.A > 0)) return '<p class="hint" style="color:var(--danger)">These dimensions do not make a section: check that every plate is thinner than the shape is deep or wide.</p>';
@@ -15200,33 +15363,79 @@ function shapeSize(type, row) {
   const parts = lab.replace(/^2?[A-Za-z]+/, '').split(/X/i);
   return type === 'L' || type === '2L' || type === 'HSS-rect' ? parts.slice(0, 2).join('X') : parts[0];
 }
-// the Shape list: your own shapes (sized by their dimensions), then, with the table, its types
-function shapeSelect(sec) {
-  const T = shapeTable(), cur = sec.cat && T && T[sec.cat.type] ? 'tbl:' + sec.cat.type : sec.type;
-  const own = Object.keys(SECTION_FIELDS).map(k => opt(k, SECTION_NAMES[k], cur)).join('');
-  const aisc = window.AISC_SHAPES ? SHAPE_TYPES.filter(([k]) => T[k] && T[k].length).map(([k, l]) => opt('tbl:' + k, l, cur)).join('') : '';
-  const wood = WOOD_TYPES.map(([k, l]) => opt('tbl:' + k, l, cur)).join(''), rods = ROD_TYPES.map(([k, l]) => opt('tbl:' + k, l, cur)).join(''), ropes = ROPE_TYPES.map(([k, l]) => opt('tbl:' + k, l, cur)).join('');
-  return `<select id="sc-type"><optgroup label="Your own dimensions">${own}</optgroup>${aisc ? `<optgroup label="${esc(AISC_SHAPES.source || 'AISC table')}">${aisc}</optgroup>` : ''}<optgroup label="Steel rods">${rods}</optgroup><optgroup label="Wire rope / strand">${ropes}</optgroup><optgroup label="Wood (dressed sizes)">${wood}</optgroup></select>`;
+// The Shape list in two: its kind (your own dimensions, AISC's steel shapes when shapes.js holds them, steel rods,
+// wire rope and strand, wood), then the shapes of that kind
+const SHAPE_KINDS = [['own', 'Your own dimensions'], ['aisc', 'Steel shapes (AISC)'], ['rod', 'Steel rods'], ['rope', 'Wire rope and strand'], ['wood', 'Wood (dressed sizes)']];
+// a section's kind: 'own', or the table it comes from
+function kindOf(sec) {
+  const c = sec.cat;
+  if (!c || !shapeTable()[c.type]) return 'own';
+  return WOOD_KEYS.has(c.type) ? 'wood' : ROD_KEYS.has(c.type) ? 'rod' : ROPE_KEYS.has(c.type) ? 'rope' : 'aisc';
 }
-// for a section from the table: its nominal size, and the shapes of that size (◂ ▸ step through them all)
+// the shapes of a kind, as [value, name]: your own shapes by their key, a table's types as tbl:key
+function kindTypes(kind) {
+  const T = shapeTable();
+  if (kind === 'own') return Object.keys(SECTION_FIELDS).map(k => [k, SECTION_NAMES[k]]);
+  const list = kind === 'aisc' ? (window.AISC_SHAPES ? SHAPE_TYPES : []) : kind === 'rod' ? ROD_TYPES : kind === 'rope' ? ROPE_TYPES : WOOD_TYPES;
+  return list.filter(([k]) => T[k] && T[k].length).map(([k, l]) => ['tbl:' + k, l]);
+}
+function kindSelect(sec) {
+  const cur = kindOf(sec);
+  return `<select id="sc-kind">${SHAPE_KINDS.filter(([k]) => kindTypes(k).length).map(([k, l]) => opt(k, l, cur)).join('')}</select>`;
+}
+function shapeSelect(sec) {
+  const kind = kindOf(sec), cur = kind === 'own' ? sec.type : 'tbl:' + sec.cat.type;
+  return `<select id="sc-type">${kindTypes(kind).map(([v, l]) => opt(v, l, cur)).join('')}</select>`;
+}
+// A section switched to a kind of table: the type that fits its shape (an I-shape to W shapes, a box to rectangular
+// HSS; wood: the sizes of the units in use, US or European) and, of those, the size nearest it
+function kindStart(sec, kind) {
+  const T = shapeTable();
+  let types;
+  if (kind === 'aisc') { const k = { I: 'W', C: 'C', T: 'WT', L: 'L', L2: '2L', box: 'HSS-rect', ring: 'HSS-round', circle: 'HSS-round' }[sec.type]; types = [k && T[k] ? k : 'W']; }
+  else if (kind === 'wood') types = st.units === 'US' ? ['LUM', 'TIM', 'GLU'] : ['C-EU', 'GL-EU'];
+  else types = [(kind === 'rod' ? ROD_TYPES : ROPE_TYPES)[0][0]];
+  return nearestRow(sec, types.filter(k => T[k] && T[k].length));
+}
+// A table section made your own: the same shape and dimensions, now editable; its properties from its dimensions
+function ownSection(sec) {
+  const kind = kindOf(sec);
+  if (kind === 'own') return;
+  delete sec.cat;
+  flash(kind === 'rope' ? `${sec.name} is now a generic section of your own: A, I and h as typed. It is no longer a rope, so the analysis uses its material's E and weight${designShown() ? ', and it gets no rope check' : ''}.`
+    : `${sec.name} is now a section of your own (${SECTION_NAMES[sec.type]}): change its dimensions below. Its properties now come from its dimensions${kind === 'aisc' ? ' (its plates, without the root fillets: a few percent under the published ones)' : ''}${sec.type === 'I' && !sec.rolled && designShown() ? ', and the steel check takes it as welded plates unless you tick "Rolled shape"' : ''}.`);
+}
+// for a section from the table: its nominal size, and the shapes of that size (◂ ▸ step through them all), as rows
+// of the Sections tab's fields
 function shapeTableBox(sec) {
   const T = shapeTable();
   if (!T || !sec.cat || !T[sec.cat.type]) return '';
   const type = sec.cat.type, rows = T[type], sizes = [...new Set(rows.map(r => shapeSize(type, r)))];
   const curRow = rows.find(r => r[0] === sec.cat.us) || rows[0], size = shapeSize(type, curRow);
   const inSize = rows.filter(r => shapeSize(type, r) === size);
-  return `<div class="shape-table fields" title="${WOOD_KEYS.has(type) ? 'Dressed (actual) wood sizes' : ROD_KEYS.has(type) ? 'Solid round steel bars, by nominal diameter' : ROPE_KEYS.has(type) ? 'By nominal diameter: metallic area, minimum breaking force (Class A coating) and E' : 'Shapes from the ' + esc((window.AISC_SHAPES && AISC_SHAPES.source) || 'AISC Shapes Database')}">
-    ${sizes.length > 1 || !(ROD_KEYS.has(type) || ROPE_KEYS.has(type)) ? `<label for="tb-size">Size</label><select id="tb-size">${sizes.map(z => opt(z, z, size)).join('')}</select><span></span>` : ''}
-    <label for="tb-shape">Table shape</label><div class="row tb-pick"><button class="btn small" data-act="tb-step" data-step="-1" aria-label="Previous shape" title="The previous shape in the table">◂</button><select id="tb-shape">${inSize.map(r => opt(r[0], shapeLabel(r), curRow[0])).join('')}</select><button class="btn small" data-act="tb-step" data-step="1" aria-label="Next shape" title="The next shape in the table">▸</button></div><span></span>
-  </div>`;
+  const tip = `${WOOD_KEYS.has(type) ? 'Dressed (actual) wood sizes' : ROD_KEYS.has(type) ? 'Solid round steel bars, by nominal diameter' : ROPE_KEYS.has(type) ? 'By nominal diameter: metallic area, minimum breaking force (Class A coating) and E' : 'Shapes from the ' + esc((window.AISC_SHAPES && AISC_SHAPES.source) || 'AISC Shapes Database')}`;
+  return `    ${sizes.length > 1 || !(ROD_KEYS.has(type) || ROPE_KEYS.has(type)) ? `<label for="tb-size" title="${tip}">Size</label><select id="tb-size">${sizes.map(z => opt(z, z, size)).join('')}</select><span></span>` : ''}
+    <label for="tb-shape" title="${tip}">Table shape</label><div class="row tb-pick"><button class="btn small" data-act="tb-step" data-step="-1" aria-label="Previous shape" title="The previous shape in the table">◂</button><select id="tb-shape">${inSize.map(r => opt(r[0], shapeLabel(r), curRow[0])).join('')}</select><button class="btn small" data-act="tb-step" data-step="1" aria-label="Next shape" title="The next shape in the table">▸</button></div><span></span>`;
 }
 // the table's shape nearest in depth to section sec as it is (so switching to a table type keeps about its size)
-function nearestShape(sec, type) {
-  const rows = shapeTable()[type]; let depth = 0;
-  try { depth = FrameSolver.sectionProps({ type: sec.type, dims: dimsToMetres(sec) }).h * 1000; } catch (e) { depth = 0; }
-  let best = rows[0], bd = Infinity;
-  for (const r of rows) { const dd = Math.abs((SHAPE_KIND[type] === 'box' || SHAPE_KIND[type] === 'rectangle' ? r[2][1] : r[2][0]) - depth); if (dd < bd - 1e-9) { bd = dd; best = r; } }
-  return best;
+function nearestShape(sec, type) { return nearestRow(sec, [type]).row; }
+// of the shapes of some table types, the one nearest section sec: by depth, and by half the difference in width
+// when both have a width. { type, row }
+function nearestRow(sec, types) {
+  const T = shapeTable(), d = sec.dims || {};
+  let depth = 0; try { depth = FrameSolver.sectionProps({ type: sec.type, dims: dimsToMetres(sec) }).h * 1000; } catch (e) { depth = 0; }
+  const width = { rectangle: d.b, box: d.b, I: d.b, C: d.b, T: d.b, L: d.b, L2: d.b != null ? 2 * d.b + (d.s || 0) : null, girder: Math.max(d.bt || 0, d.bb || 0) || null }[sec.type];
+  let best = null, bd = Infinity;
+  for (const type of types) {
+    const k = SHAPE_KIND[type];
+    for (const r of T[type] || []) {
+      const rd = k === 'box' || k === 'rectangle' ? r[2][1] : r[2][0];
+      const rw = k === 'box' || k === 'rectangle' ? r[2][0] : k === 'L2' ? 2 * r[2][1] + (r[2][3] || 0) : ['I', 'C', 'T', 'L'].includes(k) ? r[2][1] : null;
+      const dd = Math.abs(rd - depth) + (width > 0 && rw > 0 ? Math.abs(rw - width) / 2 : 0);
+      if (dd < bd - 1e-9) { bd = dd; best = { type, row: r }; }
+    }
+  }
+  return best || { type: types[0], row: (T[types[0]] || [])[0] };
 }
 // make section sec the table's shape: type key and its row
 function useShape(sec, type, row) {
@@ -17016,12 +17225,32 @@ function onLibraryClick(t) {
   }
   else if (act === 'mat-assign') commit(() => { for (const id of st.sel.members) memberById(id).material = st.libSel.materials; });
   else if (act === 'sec-add') commit(() => { const x = { id: newId('section'), ...defaults().rect }; m.sections.push(x); st.libSel.sections = x.id; });
-  else if (act === 'sec-del') {
+  else if (act === 'sec-del') { // a section no member uses goes at once; one that members use asks first (sectionDeleteRow)
+    const id = st.libSel.sections;
+    if (m.members.some(x => x.section === id)) { st.secDelAsk = id; renderPanel(); }
+    else commit(() => { m.sections = m.sections.filter(x => x.id !== id); st.libSel.sections = null; });
+  }
+  else if (act === 'sec-del-cancel') { st.secDelAsk = null; renderPanel(); }
+  else if (act === 'sec-del-move') { // its members to the section picked, then delete it: one undo step
+    const id = st.libSel.sections, x0 = m.sections.find(x => x.id === id), sel = document.getElementById('sec-move'), x1 = sel && m.sections.find(x => x.id === Number(sel.value) && x.id !== id);
+    if (!x0 || !x1) return;
+    const users = m.members.filter(x => x.section === id).map(x => x.id);
+    st.secDelAsk = null;
+    commit(() => { m.members.forEach(x => { if (x.section === id) x.section = x1.id; }); m.sections = m.sections.filter(x => x.id !== id); st.libSel.sections = x1.id; });
+    flash(`Deleted "${x0.name}": ${idList('member', users)} now ${users.length === 1 ? 'uses' : 'use'} "${x1.name}". Ctrl+Z undoes it.`);
+  }
+  else if (act === 'sec-del-anyway') {
     const id = st.libSel.sections, x0 = m.sections.find(x => x.id === id), users = m.members.filter(x => x.section === id).map(x => x.id);
+    st.secDelAsk = null;
     commit(() => { m.sections = m.sections.filter(x => x.id !== id); m.members.forEach(x => { if (x.section === id) x.section = null; }); st.libSel.sections = null; });
     if (users.length) flash(`Deleted ${x0 ? `"${x0.name}"` : 'the section'}: ${idList('member', users)} now ${users.length === 1 ? 'has' : 'have'} no section and cannot be analyzed until ${users.length === 1 ? 'it gets' : 'they get'} one. Ctrl+Z undoes the delete.`, true);
   }
   else if (act === 'sec-assign') commit(() => { for (const id of st.sel.members) memberById(id).section = st.libSel.sections; });
+  else if (act === 'sec-own') { const sec = m.sections.find(x => x.id === st.libSel.sections); if (sec && sec.cat) commit(() => ownSection(sec)); }
+  else if (act === 'sec-find') { // a shape picked from what the search found: this section becomes it
+    const sec = m.sections.find(x => x.id === st.libSel.sections), row = (shapeTable()[t.dataset.type] || []).find(r => r[0] === t.dataset.us);
+    if (sec && row) { st.secFind = ''; commit(() => useShape(sec, t.dataset.type, row)); }
+  }
   else if (act === 'tb-step') { const sec = m.sections.find(x => x.id === st.libSel.sections); if (sec) shapeStep(sec, +t.dataset.step); }
   else if (act === 'sec-assign-all') commit(() => { for (const mb of m.members) mb.section = st.libSel.sections; });
   else if (act === 'sec-dup') commit(() => { const src = m.sections.find(x => x.id === st.libSel.sections); if (!src) return; const x = JSON.parse(JSON.stringify(src)); x.id = newId('section'); x.name = src.name + ' (copy)'; m.sections.push(x); st.libSel.sections = x.id; });
@@ -17111,7 +17340,12 @@ function onLibraryChange(t, v, f) {
     else if (id === 'sr-cs') { if (!(sec.cat && sec.cat.rope)) return; if (t.value.trim() === '' || !(f >= 0)) delete sec.cat.rope.cs; else sec.cat.rope.cs = f; } // a rope's construction stretch, %
     else if (id === 'sc-rolled') { if (v) sec.rolled = true; else delete sec.rolled; } // (an I of its own dimensions: rolled, not welded plates)
     else if (id === 'sc-weak') { if (v) sec.weak = true; else delete sec.weak; } // (turned 90°: bent about its weak axis)
+    else if (id === 'sc-kind') { // another kind: your own dimensions (the same shape, now editable), or a table's size nearest the section
+      if (v === 'own') ownSection(sec);
+      else { const n = kindStart(sec, v); if (n && n.row) useShape(sec, n.type, n.row); }
+    }
     else if (id === 'sc-type' && v.startsWith('tbl:')) { const type = v.slice(4); useShape(sec, type, nearestShape(sec, type)); } // a table type: its shape nearest the section's depth
+    else if (id === 'sc-type' && !SECTION_FIELDS[v]) return; // (not a shape: nothing to change)
     else if (id === 'sc-type') { // the values that carry over keep, the others start from SECTION_START; a shape they do not make starts afresh
       const keep = { type: v, dims: Object.fromEntries(SECTION_FIELDS[v].map(([k]) => [k, sec.dims[k] || SECTION_START[v][k]])) };
       let ok = false; try { const p = FrameSolver.sectionProps({ type: v, dims: keep.dims }); ok = p.A > 0 && p.I > 0 && (!FrameSolver.sectionParts(keep) || FrameSolver.sectionParts(keep).every(([, , b, h]) => b > 0 && h > 0)); } catch (e) { ok = false; }
@@ -17119,7 +17353,7 @@ function onLibraryChange(t, v, f) {
     }
     else if (id === 'tb-size' && sec.cat) { const type = sec.cat.type, row = shapeTable()[type].find(r => shapeSize(type, r) === v); if (row) useShape(sec, type, row); } // its first (heaviest) shape
     else if (id === 'tb-shape' && sec.cat) { const type = sec.cat.type, row = shapeTable()[type].find(r => r[0] === v); if (row) useShape(sec, type, row); }
-    else if (id.startsWith('sd-')) { const k = id.slice(3); sec.dims[k] = fromU(dimQty(sec.type, k), f); if (sec.cat) { delete sec.cat; flash(`${sec.name} is no longer the table's shape: its properties now come from its plates${sec.type === 'I' && !sec.rolled && designShown() ? ', and the steel check takes it as welded plates unless you tick "Rolled shape"' : ''}.`); } }
+    else if (id.startsWith('sd-')) { const k = id.slice(3); if (sec.cat) ownSection(sec); sec.dims[k] = fromU(dimQty(sec.type, k), f); } // (a table size's are shown, not editable: Edit dimensions first)
     else if (id.startsWith('cn-')) { const c = m.cases.find(x => x.id === Number(id.slice(3))); c.name = v; }
     else if (id.startsWith('cty-')) { const c = m.cases.find(x => x.id === Number(id.slice(4))); c.type = v; } // ('' is Leave out, kept as chosen)
     else if (id.startsWith('sw-')) { const c = m.cases.find(x => x.id === Number(id.slice(3))); if (v) c.selfWeight = true; else delete c.selfWeight; }
@@ -19836,7 +20070,8 @@ function reportHTML() {
   const supTxt = (s, sp = {}) => { const t = { x: 'x', y: 'y', r: 'rot' }; const f = ['x', 'y', 'r'].filter(k => s[k] !== 'free').map(k => t[k] + (s[k] === 'spring' ? ` (spring ${fsig(toU(k === 'r' ? 'springR' : 'springL', sp[k] || 0))} ${unit(k === 'r' ? 'springR' : 'springL')})` : '')); return f.length ? f.join(', ') : '—'; };
   const date = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
   const o = reportOpts(), on = k => o.parts[k] !== false, runOn = key => !o.skip.includes(String(key));
-  let h = `<h1>${esc(m.title || 'TrussFrame model')}</h1>
+  // the title and the model, then a section for each case, combination and envelope (each starts a new page)
+  let h = `<section class="rep-start"><h1>${esc(m.title || 'TrussFrame model')}</h1>
   <p class="meta">TrussFrame · 2D frame analysis report · ${esc(date)}<br>Units: ${unitSummary(', ')} · ${analysisWords(m)}, ${deformSummary() || 'Euler-Bernoulli members with axial deformation'}${hasCables() ? `; cables (tension only) by repeated analysis, each load case and combination on its own, until every cable is taut or slack${st.model.members.some(mb => mb.tensionOnly && mb.pretension > 0) ? `, with their pretension in every analysis${m.cableStraight ? '' : ' and the sag of the pretensioned ones under their own weight (Ernst\'s formula, at the tension each has)'}` : ''}` : ''}</p>`;
   if (['drawing', 'nodes', 'members', 'materials', 'sections', 'combos'].some(on)) h += '<h2>Model</h2>';
   // drawings in the Model view style, or with the Custom view's layers (falls back to Model when a case cannot be analyzed)
@@ -19869,7 +20104,8 @@ function reportHTML() {
     h += `<h3>Load combinations</h3><table><tr><th>Combination</th><th class="l">Definition</th></tr>${m.combos.map(c =>
       `<tr><td>${esc(c.name)}</td><td class="l">${c.terms.filter(t => t.factor).map(t => `${t.factor} × ${name(m.cases, t.case)}`).join(' + ')}</td></tr>`).join('')}</table>`;
   }
-  const runs = [...m.cases.map(c => ({ key: c.id, name: c.name, kind: 'Load case' })), ...m.combos.map(c => ({ key: 'c' + c.id, name: c.name, kind: 'Combination' }))];
+  h += '</section>';
+  const runs =[...m.cases.map(c => ({ key: c.id, name: c.name, kind: 'Load case' })), ...m.combos.map(c => ({ key: 'c' + c.id, name: c.name, kind: 'Combination' }))];
   for (const run of runs.filter(x => runOn(x.key))) {
     h += `<section class="case"><h2>${run.kind}: ${esc(run.name)}</h2>`;
     if (activeHasSW(run.key)) h += `<p>Includes the self-weight of every member: γ·A per meter, straight down (${fq('force', selfWeightTotal().W)} in all${run.kind === 'Combination' ? ', times its case\'s factor' : ''}).</p>`;
@@ -19944,18 +20180,19 @@ function reportOpts() {
   return { parts: {}, skip: [] };
 }
 function saveReportOpts(o) { try { localStorage.setItem('frame-studio-report', JSON.stringify(o)); } catch (e) { /* storage unavailable */ } }
-function renderReportMenu() {
+// the contents choices, in a menu: Report ▾ in the header, or Contents ▾ in the report preview
+function renderReportMenu(menu = $('#report-menu')) {
   const m = st.model, o = reportOpts();
   const box = (attr, key, label, checked) => `<label class="chk"><input type="checkbox" ${attr}="${esc(key)}" ${checked ? 'checked' : ''}> ${esc(label)}</label>`;
   let h = '';
-  const radio = (v, l) => `<label class="chk"><input type="radio" name="drawstyle" data-drawstyle="${v}" ${(o.drawStyle || 'model') === v ? 'checked' : ''}> ${l}</label>`;
+  const radio = (v, l) => `<label class="chk"><input type="radio" name="drawstyle-${menu.id}" data-drawstyle="${v}" ${(o.drawStyle || 'model') === v ? 'checked' : ''}> ${l}</label>`;
   h += `<h4>Drawings use</h4>${radio('model', 'Structure and loads')}${radio('custom', 'Model view layers (set with ▾ next to Model)')}`;
   for (const [title, parts] of Object.entries(REPORT_PARTS)) h += `<h4>${title}</h4>${parts.map(([k, l]) => box('data-part', k, l, o.parts[k] !== false)).join('')}`;
   const runs = [...m.cases.map(c => [String(c.id), c.name]), ...m.combos.map(c => ['c' + c.id, c.name])];
   for (const kind of ['envc', 'env']) if (envelopeAvailable(kind)) runs.push([kind, envelopeName(kind)]);
   h += `<h4>Cases and combinations</h4>${runs.map(([k, l]) => box('data-run', k, l, !o.skip.includes(k))).join('')}`;
   h += `<div class="row"><button class="btn small" data-all="1">Select all</button><button class="btn small" data-all="0">Clear all</button></div>`;
-  $('#report-menu').innerHTML = h;
+  menu.innerHTML = h;
 }
 function setReportMenu(open) {
   if (open) renderReportMenu();
@@ -19963,22 +20200,25 @@ function setReportMenu(open) {
   $('#btn-report-opts').setAttribute('aria-expanded', String(open));
 }
 $('#btn-report-opts').addEventListener('click', e => { e.stopPropagation(); setReportMenu($('#report-menu').hidden); });
-$('#report-menu').addEventListener('click', e => {
-  e.stopPropagation();
-  const all = e.target.dataset && e.target.dataset.all;
-  if (all === undefined) return;
-  const o = reportOpts();
-  for (const parts of Object.values(REPORT_PARTS)) for (const [k] of parts) o.parts[k] = all === '1';
-  o.skip = all === '1' ? [] : [...document.querySelectorAll('#report-menu [data-run]')].map(x => x.dataset.run);
-  saveReportOpts(o); renderReportMenu();
-});
-$('#report-menu').addEventListener('change', e => {
-  const t = e.target, o = reportOpts();
-  if (t.dataset.part) o.parts[t.dataset.part] = t.checked;
-  if (t.dataset.run) o.skip = t.checked ? o.skip.filter(k => k !== t.dataset.run) : [...new Set([...o.skip, t.dataset.run])];
-  if (t.dataset.drawstyle && t.checked) o.drawStyle = t.dataset.drawstyle;
-  saveReportOpts(o);
-});
+// a choice in either menu is kept in this browser, and an open preview shows it at once
+for (const menu of [$('#report-menu'), $('#rp-menu')]) {
+  menu.addEventListener('click', e => {
+    e.stopPropagation();
+    const all = e.target.dataset && e.target.dataset.all;
+    if (all === undefined) return;
+    const o = reportOpts();
+    for (const parts of Object.values(REPORT_PARTS)) for (const [k] of parts) o.parts[k] = all === '1';
+    o.skip = all === '1' ? [] : [...menu.querySelectorAll('[data-run]')].map(x => x.dataset.run);
+    saveReportOpts(o); renderReportMenu(menu); reportOptsChanged();
+  });
+  menu.addEventListener('change', e => {
+    const t = e.target, o = reportOpts();
+    if (t.dataset.part) o.parts[t.dataset.part] = t.checked;
+    if (t.dataset.run) o.skip = t.checked ? o.skip.filter(k => k !== t.dataset.run) : [...new Set([...o.skip, t.dataset.run])];
+    if (t.dataset.drawstyle && t.checked) o.drawStyle = t.dataset.drawstyle;
+    saveReportOpts(o); reportOptsChanged();
+  });
+}
 document.addEventListener('click', () => { if (!$('#report-menu').hidden) setReportMenu(false); if (!$('#custom-menu').hidden) setCustomMenu(false); });
 $('#btn-custom-opts').addEventListener('click', e => {
   e.stopPropagation();
@@ -20050,28 +20290,48 @@ function shownM(v) {
 // which side of the member the M diagram goes: tension side normally, compression side when chosen in Display ▾
 function mSide() { return displayOpts().mCompSide ? 1 : -1; }
 function mSideName() { return displayOpts().mCompSide ? 'compression' : 'tension'; }
-function setDisplayMenu(open) {
-  if (open) {
-    const cur = themeSetting(), o = displayOpts();
-    // data-invert: ticked means the stored option is off (reference axes are stored as hideOrigin)
-    const box = (k, l, inv = false) => `<label class="chk"><input type="checkbox" data-opt="${k}" ${inv ? 'data-invert="1"' : ''} ${!o[k] === inv ? 'checked' : ''}> ${l}</label>`;
-    $('#display-menu').innerHTML = `<h4>Display</h4>${THEMES.map(([k, l]) =>
-      `<label class="chk"><input type="radio" name="theme" data-theme="${k}" ${k === cur ? 'checked' : ''}> ${l}</label>`).join('')}
-      <h4>Drawing</h4>${box('hideOrigin', 'Show reference axes (x, y at 0,0)', true)}${box('reactionsAll', 'Show reactions on every view')}${box('rxFreeSide', 'Put Rx on the side free of members')}${box('reactText', 'Reactions as values by each support, no arrows')}
-      ${box('hideDims', 'Show dimension lines', true)}${box('nodeIds', 'Show node numbers')}${box('memberIds', 'Show member numbers')}${box('memberDir', 'Show member direction (start → end node)')}${box('matNames', 'Show material names along members')}${box('secNames', 'Show section names along members')}
-      ${box('splitForces', 'Split node and point forces into x and y')}${box('distEach', 'Label every piece of a distributed load (one on each member)')}
-      ${box('hideFormulas', `Show load formulas on the drawing (a = ${st.units === 'US' ? '5 kip' : '25 kN'})`, true)}
-      <h4>Bending moment values</h4>${box('hideMSign', 'Show the + / − sign', true)}${box('flipM', 'Flip the sign (hogging positive)')}${box('mCompSide', 'Draw on the compression side')}
-      <h4>Shear force values</h4>${box('flipV', 'Flip shear sign')}
-      <p class="hint" style="margin:8px 0 0">Analysis defaults, the touch screen and performance are in File ▸ Settings.</p>`;
-  }
-  $('#display-menu').hidden = !open;
-  $('#btn-display').setAttribute('aria-expanded', String(open));
+// File ▸ Display…: a window, as Units… opens, with the theme and the drawing options in boxes. A choice shows at
+// once, behind it; Apply keeps what is shown, and Cancel (or Esc, or a click outside it) puts back what there was
+let displayWas = null; // the stored options and theme when it opened
+function displayHTML() {
+  const cur = themeSetting(), o = displayOpts();
+  // data-invert: ticked means the stored option is off (reference axes are stored as hideOrigin)
+  const box = (k, l, inv = false) => `<label class="chk"><input type="checkbox" data-opt="${k}" ${inv ? 'data-invert="1"' : ''} ${!o[k] === inv ? 'checked' : ''}> ${l}</label>`;
+  const group = (title, inner) => `<section class="disp-group"><h3>${title}</h3>${inner}</section>`;
+  return `<div class="disp-col">${group('Theme', THEMES.map(([k, l]) =>
+      `<label class="chk"><input type="radio" name="theme" data-theme="${k}" ${k === cur ? 'checked' : ''}> ${l}</label>`).join(''))}
+    ${group('Bending moment values', box('hideMSign', 'Show the + / − sign', true) + box('flipM', 'Flip the sign (hogging positive)') + box('mCompSide', 'Draw on the compression side'))}
+    ${group('Shear force values', box('flipV', 'Flip shear sign'))}</div>
+    <div class="disp-col">${group('Drawing', box('hideOrigin', 'Show reference axes (x, y at 0,0)', true) + box('reactionsAll', 'Show reactions on every view') + box('rxFreeSide', 'Put Rx on the side free of members')
+      + box('reactText', 'Reactions as values by each support, no arrows') + box('hideDims', 'Show dimension lines', true) + box('nodeIds', 'Show node numbers') + box('memberIds', 'Show member numbers')
+      + box('memberDir', 'Show member direction (start → end node)') + box('matNames', 'Show material names along members') + box('secNames', 'Show section names along members')
+      + box('splitForces', 'Split node and point forces into x and y') + box('distEach', 'Label every piece of a distributed load (one on each member)')
+      + box('hideFormulas', `Show load formulas on the drawing (a = ${st.units === 'US' ? '5 kip' : '25 kN'})`, true))}</div>
+    <p class="hint">Analysis defaults, the touch screen and performance are in File ▸ Settings.</p>`;
 }
-// File ▸ Display… opens it in the File menu's place, under the File button
-$('#btn-display').addEventListener('click', e => { e.stopPropagation(); setFileMenu(false); setDisplayMenu(true); });
-$('#display-menu').addEventListener('click', e => e.stopPropagation());
-$('#display-menu').addEventListener('change', e => {
+function openDisplay() {
+  displayWas = { opts: null, theme: null };
+  try { displayWas = { opts: localStorage.getItem('frame-studio-display'), theme: localStorage.getItem('frame-studio-theme') }; } catch (e) { /* storage unavailable */ }
+  $('#display-body').innerHTML = displayHTML();
+  $('#display-dlg').hidden = false;
+  $('#display-ok').focus();
+}
+const closeDisplay = () => { $('#display-dlg').hidden = true; displayWas = null; };
+function cancelDisplay() {
+  const was = displayWas; closeDisplay();
+  if (!was) return;
+  try {
+    if (was.opts == null) localStorage.removeItem('frame-studio-display'); else localStorage.setItem('frame-studio-display', was.opts);
+    if (was.theme == null) localStorage.removeItem('frame-studio-theme'); else localStorage.setItem('frame-studio-theme', was.theme);
+  } catch (e) { /* storage unavailable */ }
+  applyTheme(themeSetting()); // (redraws)
+}
+$('#btn-display').addEventListener('click', openDisplay);
+$('#display-ok').addEventListener('click', closeDisplay);
+$('#display-cancel').addEventListener('click', cancelDisplay);
+$('#display-dlg').addEventListener('click', e => { if (e.target.id === 'display-dlg') cancelDisplay(); });
+window.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#display-dlg').hidden) cancelDisplay(); });
+$('#display-body').addEventListener('change', e => {
   const k = e.target.dataset.opt;
   if (k) {
     const o = displayOpts(); o[k] = e.target.dataset.invert ? !e.target.checked : e.target.checked;
@@ -20082,11 +20342,10 @@ $('#display-menu').addEventListener('change', e => {
   try { localStorage.setItem('frame-studio-theme', t); } catch (err) { /* storage unavailable */ }
   applyTheme(t);
 });
-document.addEventListener('click', () => { if (!$('#display-menu').hidden) setDisplayMenu(false); });
 // File menu: New, Open, Save, Export; Units, Display, Settings. The items keep their own click handlers; any click (in it
-// or elsewhere) closes it. The File button also closes the Display menu it opened, which stands in the same place
+// or elsewhere) closes it
 function setFileMenu(open) { $('#file-menu').hidden = !open; $('#btn-file').setAttribute('aria-expanded', String(open)); }
-$('#btn-file').addEventListener('click', e => { e.stopPropagation(); const was = !$('#display-menu').hidden; setDisplayMenu(false); setFileMenu(!was && $('#file-menu').hidden); });
+$('#btn-file').addEventListener('click', e => { e.stopPropagation(); setFileMenu($('#file-menu').hidden); });
 document.addEventListener('click', () => { if (!$('#file-menu').hidden) setFileMenu(false); });
 window.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#file-menu').hidden) setFileMenu(false); });
 
@@ -20120,21 +20379,73 @@ $('#keys-close').addEventListener('click', closeKeys);
 $('#keys-dlg').addEventListener('click', e => { if (e.target === e.currentTarget) closeKeys(); }); // a click outside the sheet
 window.addEventListener('keydown', e => {
   if (!$('#keys-dlg').hidden) { if (e.key === 'Escape' || e.key === '?') { e.preventDefault(); closeKeys(); } return; }
-  if (e.key === '?' && !(e.target.matches && e.target.matches('input, select, textarea')) && $('#steps').hidden) { e.preventDefault(); openKeys(); }
+  if (e.key === '?' && !(e.target.matches && e.target.matches('input, select, textarea')) && $('#steps').hidden && $('#report-dlg').hidden) { e.preventDefault(); openKeys(); }
 });
-window.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#display-menu').hidden) setDisplayMenu(false); });
 // system theme changes (Windows switching to dark at night) redraw the drawing in the new colors
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (themeSetting() === 'system' && st.model) render(); });
 applyTheme(themeSetting());
 
-$('#btn-report').addEventListener('click', () => {
+/* ---------------- report preview ---------------- */
+// Report shows the report as it prints, on paper (A4; Letter in US units), each case, combination and envelope
+// starting a page of its own; Contents ▾ changes what is in it, and Print / PDF prints it (the page viewer, which
+// cannot print, saves it as a web page instead). The report's own element (#report) sits in the preview while it is
+// open, and the print styles print it from there; it goes back under the page when the preview closes (the beam
+// sheet prints from there). A narrow window shows the paper smaller; a phone shows the report at its own width.
+const reportShown = () => !$('#report-dlg').hidden;
+function renderReportPreview() {
+  const host = $('#report'), body = $('#rp-body'), top = body.scrollTop;
+  st.cssRoot = host;
+  try { host.innerHTML = reportHTML(); } finally { st.cssRoot = null; }
+  host.classList.toggle('letter', st.units === 'US');
+  fitReportPaper();
+  body.scrollTop = top;
+}
+function fitReportPaper() {
+  const host = $('#report'), body = $('#rp-body');
+  host.style.zoom = '';
+  if (!reportShown() || matchMedia('(max-width: 600px)').matches) return;
+  const cs = getComputedStyle(body), room = body.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  if (room > 0 && host.offsetWidth > room) host.style.zoom = String(room / host.offsetWidth);
+}
+function openReport() {
   setReportMenu(false);
   if (!st.model.nodes.length || !st.model.members.length) { flash('Draw a structure first.', true); return; }
-  const host = $('#report');
-  st.cssRoot = host;
-  try { host.innerHTML = reportHTML(); } catch (e) { flash('Report failed: ' + e.message, true); return; } finally { st.cssRoot = null; }
-  printOrSave(host, 'report');
+  $('#rp-body').appendChild($('#report'));
+  $('#report-dlg').hidden = false;
+  try { renderReportPreview(); } catch (e) { closeReport(); flash('Report failed: ' + e.message, true); return; }
+  $('#rp-body').scrollTop = 0;
+  $('#rp-note').textContent = viewerSave ? 'This page cannot print here: save it as a web page, then open that in a browser to print it or save a PDF.'
+    : 'Each case and combination starts a new page.';
+  $('#rp-print').textContent = viewerSave ? 'Save as web page' : 'Print / PDF';
+  $('#rp-print').title = viewerSave ? 'Save the report as a web page, to print from a browser' : 'Print the report, or choose Save as PDF in the print dialog';
+  $('#rp-print').focus();
+}
+function closeReport() {
+  setRpMenu(false);
+  $('#report-dlg').hidden = true;
+  const host = $('#report'); host.style.zoom = ''; document.body.appendChild(host);
+}
+// a new choice of contents redraws an open preview where it was scrolled to
+function reportOptsChanged() {
+  if (!reportShown()) return;
+  try { renderReportPreview(); } catch (e) { flash('Report failed: ' + e.message, true); }
+}
+function setRpMenu(open) {
+  if (open) renderReportMenu($('#rp-menu'));
+  $('#rp-menu').hidden = !open;
+  $('#rp-contents').setAttribute('aria-expanded', String(open));
+}
+$('#btn-report').addEventListener('click', openReport);
+$('#rp-contents').addEventListener('click', e => { e.stopPropagation(); setRpMenu($('#rp-menu').hidden); });
+$('#rp-print').addEventListener('click', () => { setRpMenu(false); printOrSave($('#report'), 'report'); });
+$('#rp-close').addEventListener('click', closeReport);
+$('#report-dlg').addEventListener('click', e => { if (e.target === e.currentTarget) closeReport(); }); // a click outside it
+document.addEventListener('click', () => { if (!$('#rp-menu').hidden) setRpMenu(false); });
+window.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !reportShown()) return;
+  if (!$('#rp-menu').hidden) setRpMenu(false); else closeReport();
 });
+window.addEventListener('resize', () => { if (reportShown()) fitReportPaper(); });
 // Print what #report holds; in the page viewer, which cannot print, offer it as a web page instead (its own
 // styles inside), to open in a browser and print or save as PDF from there.
 function printOrSave(host, what) {
@@ -20142,10 +20453,11 @@ function printOrSave(host, what) {
   let css = '';
   for (const sh of document.styleSheets) { try { for (const r of sh.cssRules) css += r.cssText + '\n'; } catch (e) { /* another site's sheet (fonts) */ } }
   const title = (st.model.title || 'TrussFrame').replace(/[<>&]/g, '');
+  const copy = host.cloneNode(true); copy.removeAttribute('style'); // (the preview's fit to a narrow window)
   const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} ${what}</title>
 <style>${css}
 #report { display: block !important; max-width: 210mm; margin: 0 auto; padding: 12mm; background: #fff; color: #1c262d; } body { background: #fff; }</style></head>
-<body>${host.outerHTML}</body></html>`;
+<body>${copy.outerHTML}</body></html>`;
   download(`${title.replace(/[^\w-]+/g, '_')}_${what}.html`, html, 'text/html');
 }
 
