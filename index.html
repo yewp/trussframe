@@ -124,6 +124,7 @@ input[type=number] { font-family: var(--font-data); }
 .seg button { border: 0; background: var(--panel); padding: 4px 10px; cursor: pointer; border-right: 1px solid var(--line); }
 .seg button:last-child { border-right: 0; }
 .seg button.on { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
+.seg button.also { box-shadow: inset 0 -2px 0 var(--accent); } /* in a split view: the Model view is shown too */
 /* the N, V, M, δ and IL views are icons (index.html): a slice of a member, gray, with the force on each of its faces; for
    δ a cantilever, straight in gray and deflected; for IL a unit load over a beam, gray, and the influence line below it,
    peaking under the load. In the text's color, so they follow the theme and turn blue when on */
@@ -189,7 +190,7 @@ main { display: grid; grid-template-columns: auto 1fr 380px; min-height: 0; }
 /* short windows: slightly smaller tool buttons, so the bar fits without scrolling */
 @media (max-height: 760px) and (min-width: 561px) { .tool { height: 32px; } .tools hr { margin: 2px 0; } }
 .canvas-wrap { position: relative; min-width: 0; min-height: 0; background: var(--sheet); overflow: hidden; }
-#view { width: 100%; height: 100%; display: block; touch-action: none; user-select: none; }
+#view, #view-model { width: 100%; height: 100%; display: block; touch-action: none; user-select: none; }
 /* the cursor layer (previews, labels by the cursor, the hover marks) in its own SVG over the drawing: when it changes
    with every mouse move, the browser repaints only it, not the whole model (app-draw.js) */
 #view-cursor { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
@@ -198,6 +199,22 @@ main { display: grid; grid-template-columns: auto 1fr 380px; min-height: 0; }
 .canvas-wrap { isolation: isolate; }
 #view-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
 #view-canvas[hidden] { display: none; }
+/* split view (Model ▾ ▸ Split view): the Model view in a pane of its own (#view-model), above or beside the view
+   chosen, the two halves the same size. The cursor layer, the canvas, the probe and the banner are the view's half's */
+.canvas-wrap.split { display: grid; grid-template: minmax(0, 1fr) minmax(0, 1fr) / minmax(0, 1fr); }
+.canvas-wrap.split.side { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); }
+.canvas-wrap.split #view-model { grid-area: 1 / 1; }
+.canvas-wrap.split #view { grid-area: 2 / 1; }
+.canvas-wrap.split.side #view { grid-area: 1 / 2; }
+.canvas-wrap.split #view-cursor, .canvas-wrap.split #view-canvas { top: 50%; height: 50%; }
+.canvas-wrap.split.side #view-cursor, .canvas-wrap.split.side #view-canvas { top: 0; height: 100%; left: 50%; width: 50%; }
+.canvas-wrap.split::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--line); pointer-events: none; }
+.canvas-wrap.split.side::after { right: auto; top: 0; bottom: 0; left: 50%; border-top: 0; border-left: 1px solid var(--line); }
+.canvas-wrap.split .probe, .canvas-wrap.split .banner { top: calc(50% + 12px); }
+.canvas-wrap.split.side .probe, .canvas-wrap.split.side .banner { top: calc(12px + var(--tools-h, 0px) + var(--ob-h, 0px)); left: calc(50% + 12px); }
+.canvas-wrap.split.side .probe { max-width: calc(50% - 24px); }
+.pane-tag { position: absolute; left: 12px; bottom: calc(50% + 8px); font-size: 11px; color: var(--muted); pointer-events: none; }
+.canvas-wrap.split.side .pane-tag { bottom: 10px; }
 .readout {
   position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 4px;
   padding: 6px 8px; font-family: var(--font-data); font-size: 12px; line-height: 1.45; white-space: pre; box-shadow: 0 2px 8px rgb(0 0 0 / .12);
@@ -345,14 +362,14 @@ footer .msg.err { color: var(--danger); }
 textarea.ftl { width: 100%; height: 160px; font-family: var(--font-data); font-size: 11px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--ink); }
 
 /* svg drawing */
-#view text, #view-cursor text, .rep-svg text { font-family: var(--font-data); font-size: 11px; fill: var(--ink); paint-order: stroke; stroke: var(--sheet); stroke-width: 3px; }
-#view .lbl-load, #view-cursor .lbl-load, .rep-svg .lbl-load { fill: var(--load); }
-#view .lbl-sup, #view-cursor .lbl-sup, .rep-svg .lbl-sup { fill: var(--support); }
-#view .lbl-diag, #view-cursor .lbl-diag, .rep-svg .lbl-diag { fill: var(--diagram); }
-#view .lbl-t, #view-cursor .lbl-t, .rep-svg .lbl-t { fill: var(--tension); }
-#view .lbl-c, #view-cursor .lbl-c, .rep-svg .lbl-c { fill: var(--compression); }
-#view .lbl-id, #view-cursor .lbl-id, .rep-svg .lbl-id { fill: var(--muted); font-size: 10px; }
-#view .lbl-sel, #view-cursor .lbl-sel, .rep-svg .lbl-sel { fill: var(--select); }
+#view text, #view-model text, #view-cursor text, .rep-svg text { font-family: var(--font-data); font-size: 11px; fill: var(--ink); paint-order: stroke; stroke: var(--sheet); stroke-width: 3px; }
+#view .lbl-load, #view-model .lbl-load, #view-cursor .lbl-load, .rep-svg .lbl-load { fill: var(--load); }
+#view .lbl-sup, #view-model .lbl-sup, #view-cursor .lbl-sup, .rep-svg .lbl-sup { fill: var(--support); }
+#view .lbl-diag, #view-model .lbl-diag, #view-cursor .lbl-diag, .rep-svg .lbl-diag { fill: var(--diagram); }
+#view .lbl-t, #view-model .lbl-t, #view-cursor .lbl-t, .rep-svg .lbl-t { fill: var(--tension); }
+#view .lbl-c, #view-model .lbl-c, #view-cursor .lbl-c, .rep-svg .lbl-c { fill: var(--compression); }
+#view .lbl-id, #view-model .lbl-id, #view-cursor .lbl-id, .rep-svg .lbl-id { fill: var(--muted); font-size: 10px; }
+#view .lbl-sel, #view-model .lbl-sel, #view-cursor .lbl-sel, .rep-svg .lbl-sel { fill: var(--select); }
 
 /* view buttons; the Model view's ▾ (what it shows) sits right after Model and lights up with it. Three groups, apart by
    the header's own gap, as the items of the header's other row are: Model and its ▾; the diagrams N, V, M and δ with
@@ -1044,12 +1061,14 @@ html, body { margin: 0; }
 
     <div class="canvas-wrap" id="wrap">
       <svg id="view" aria-label="Structure drawing"></svg>
+      <svg id="view-model" aria-label="The Model view, beside the view chosen (split view)" hidden></svg>
       <svg id="view-cursor" aria-hidden="true"></svg>
       <div class="optbar" id="optbar" role="toolbar" aria-label="Tool settings" hidden></div>
       <div class="banner" id="banner" hidden></div>
       <div class="readout" id="readout" hidden></div>
       <div class="probe" id="probe" hidden></div>
       <div class="legend" id="legend"></div>
+      <div class="pane-tag" id="pane-tag" hidden>Model</div>
       <div class="undo-bar" id="undo-bar">
         <button class="btn icon" id="btn-undo" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
         <button class="btn icon" id="btn-redo" title="Redo (Ctrl+Y)" aria-label="Redo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
@@ -8211,22 +8230,38 @@ function recalc() {
 // One of the app's scripts (index.html loads them in order; they share one global scope, as when they were one file).
 /* ---------------- geometry helpers ---------------- */
 const wrap = $('#wrap');
-let svg = $('#view'); // swapped for an off-screen svg while drawing report figures
-// The drawing's size on screen. It is measured once and remembered: every point drawn asks for it (thousands of
-// times a redraw), and measuring makes the browser lay the page out again each time, which was most of a redraw's
-// time on a large model. It is measured afresh at the start of every redraw and whenever the drawing's box changes.
-let viewSizeCache = null;
+// The drawing: the view chosen (#view) and, in a split view (Model ▾), the Model view in a pane of its own beside it
+// (#view-model). svg is the pane an event is on (set below), or an off-screen svg while report figures are drawn.
+const VIEW = $('#view'), VIEW_MODEL = $('#view-model');
+let svg = VIEW;
+// The drawing's size on screen, a pane's own. It is measured once and remembered: every point drawn asks for it
+// (thousands of times a redraw), and measuring makes the browser lay the page out again each time, which was most of
+// a redraw's time on a large model. It is measured afresh at the start of every redraw and whenever the drawing's box changes.
+const viewSizes = new Map();
 function viewSize() {
   if (st.fixedSize) return st.fixedSize;
-  if (!viewSizeCache) { const r = svg.getBoundingClientRect(); viewSizeCache = { w: r.width || 800, h: r.height || 500 }; }
-  return viewSizeCache;
+  let s = viewSizes.get(svg);
+  if (!s) { const r = svg.getBoundingClientRect(); s = { w: r.width || 800, h: r.height || 500 }; viewSizes.set(svg, s); }
+  return s;
 }
-const forgetViewSize = () => { viewSizeCache = null; };
+const forgetViewSize = () => { viewSizes.clear(); };
 window.addEventListener('resize', forgetViewSize, true);
 new ResizeObserver(() => {
-  const old = viewSizeCache; viewSizeCache = null;
-  if (old && st.model && !st.print) { const now = viewSize(); if (now.w !== old.w || now.h !== old.h) render(); } // a panel opened, say
-}).observe(svg);
+  const old = viewSizes.get(VIEW); viewSizes.clear();
+  if (old && st.model && !st.print) { const r = VIEW.getBoundingClientRect(); if ((r.width || 800) !== old.w || (r.height || 500) !== old.h) render(); } // a panel opened, say
+}).observe(VIEW);
+// A split view's Model pane works as the drawing does: the drawing's own listeners listen on both panes (onDrawing),
+// and an event runs with svg set to the pane it is on (its coordinates, its pointer capture) and with that pane's view
+// (evView(): the Model pane is the Model view, whatever view is chosen). The pane is set as the event comes down
+// through the drawing's box, before any of the drawing's listeners hear it (app-touch.js's included).
+const onDrawing = (type, fn, opts) => { VIEW.addEventListener(type, fn, opts); VIEW_MODEL.addEventListener(type, fn, opts); };
+const evView = () => (svg === VIEW_MODEL ? 'model' : st.view);
+for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'pointerover', 'pointerleave', 'wheel', 'contextmenu']) {
+  wrap.addEventListener(type, e => {
+    const t = e.target, p = t === VIEW_MODEL || VIEW_MODEL.contains(t) ? VIEW_MODEL : t === VIEW || VIEW.contains(t) ? VIEW : null;
+    if (p && p !== svg) { svg = p; if (typeof renderPrompt === 'function') renderPrompt(); } // (the footer's prompt is the pane's)
+  }, true);
+}
 function toScreen(x, y) { const { w, h } = viewSize(); return [w / 2 + (x - st.cam.x) * st.cam.z, h / 2 - (y - st.cam.y) * st.cam.z]; }
 function toWorld(px, py) { const { w, h } = viewSize(); return [st.cam.x + (px - w / 2) / st.cam.z, st.cam.y - (py - h / 2) / st.cam.z]; }
 // What a redraw on screen leaves out. render() sets viewCull for the time it draws the model layer: the view's
@@ -8363,7 +8398,7 @@ function deleteTarget(px, py) {
   if (n) return { kind: 'node', id: n.id };
   const sp = hitSupport(px, py);
   if (sp) return { kind: 'support', id: sp.id };
-  const dm = st.view === 'model' && dimsShown('model') && hitDim(px, py);
+  const dm = evView() === 'model' && dimsShown('model') && hitDim(px, py);
   if (dm) return { kind: 'dim', dim: dm };
   const hm = hitMember(px, py);
   return hm ? { kind: 'member', id: hm.mb.id } : null;
@@ -9382,7 +9417,7 @@ let touchSeen = false;        // a finger has been used (the Done button is offe
 // too: its box runs from where the cross-hair first appears to where it is now (touchBoxSel). The grid-origin pick
 // aims as well (touchGridLift). (Not in the Influence view, where Box select picks the line's subject and a drag pans.)
 const touchAims = () => !!(st.xcmd || st.paste || st.gridPick)
-  || (st.tool === 'box' && st.view !== 'influence')
+  || (st.tool === 'box' && evView() !== 'influence')
   || !['select', 'box', 'dist'].includes(st.tool);
 // A quick tap places exactly where it lands, with no cross-hair. The moment the finger starts to drag, the point
 // it aims at jumps TOUCH_LIFT above it and stays there for that touch, so the fingertip does not cover what is
@@ -9449,7 +9484,7 @@ function touchTick() {
   if (!touchAim || !touchLift) { touchTickKey = ''; return; }
   const at = touchAt(); // where the cross-hair is: the point the tool will use
   if (!at) { touchTickKey = ''; return; }
-  const [px, py] = toScreen(at[0], at[1]), n = hitNode(px, py), lp = !n && st.view === 'model' && hitLoadPoint(px, py, 9 * pickScale), hm = !n && !lp && hitMember(px, py);
+  const [px, py] = toScreen(at[0], at[1]), n = hitNode(px, py), lp = !n && evView() === 'model' && hitLoadPoint(px, py, 9 * pickScale), hm = !n && !lp && hitMember(px, py);
   let key = n ? 'n' + n.id : lp ? 'l' + lp.xy.map(v => v.toFixed(6)).join(',') : '', buzz = !!key;
   if (hm) {
     const on = 'm' + hm.mb.id + '@', pos = hm.t * memberFrame(hm.mb).L + 0.5 / st.cam.z, sp = st.snap ? snapOnMember(hm.mb, pos, true).pos : pos; // (half a pixel on, so a point exactly on a crossing still counts as pulled to it)
@@ -9504,7 +9539,7 @@ function touchDown(e) {
     touchHold(e, p);
     touchProbing = false;
     if (!touchAims()) { // dragged like a mouse: the drawing's own handlers take it
-      touchProbing = (st.tool === 'select' || st.tool === 'box') && !!st.results && PROBE_VIEWS.includes(st.view);
+      touchProbing = (st.tool === 'select' || st.tool === 'box') && !!st.results && PROBE_VIEWS.includes(evView());
       return;
     }
     e.stopPropagation(); e.preventDefault();
@@ -9671,7 +9706,7 @@ touchEscBtn.addEventListener('click', () => { if (Date.now() - touchEscAt > 700)
 // Design tab opens instead, at their check, as a tap on a member there opens it.
 const touchEditSupport = () => !st.focusLoad && st.sel.nodes.size > 0 && !st.sel.members.size && !st.sel.dims.size
   && [...st.sel.nodes].map(nodeById).some(n => n && n.support && ['x', 'y', 'r'].some(k => n.support[k] && n.support[k] !== 'free'));
-const touchEditCheck = () => st.view === 'check' && st.sel.members.size > 0;
+const touchEditCheck = () => evView() === 'check' && st.sel.members.size > 0;
 function touchEdit() {
   const app = document.querySelector('.app'), sup = touchEditSupport();
   if (onPhone() && !app.classList.contains('sheet')) { app.style.removeProperty('--sheet-h'); app.style.removeProperty('--side-w'); app.classList.add('sheet'); }
@@ -10147,7 +10182,9 @@ const css = v => getComputedStyle(st.cssRoot || document.documentElement).getPro
 // leaves the model layer's thousands of elements alone (on a large frame, a few ms instead of ~100).
 // The model layer is reused only while modelLayerKey() is unchanged: it lists everything that layer is drawn
 // from. Anything else, and every plain render(), draws both layers afresh.
-const drawn = { cam: null, shifted: false, key: null, cursor: null, model: null, results: null, infl: null, inflPath: null };
+// (each pane of a split view keeps its own: drawn is the one being drawn, swapped for the Model pane's while it is drawn)
+const drawnBlank = () => ({ cam: null, shifted: false, key: null, cursor: null, model: null, results: null, infl: null, inflPath: null });
+let drawn = drawnBlank(), drawnModelPane = drawnBlank();
 function modelLayerKey(w, h, C) {
   const s = st, set = x => [...x].join(' ');
   // a checksum of the geometry, in case something moved a node or re-ended a member without an undo step
@@ -10171,7 +10208,7 @@ const cursorLayerOwn = () => svg === $('#view') && !!displayOpts().cursorLayer;
 const cursorHost = () => (cursorLayerOwn() ? $('#view-cursor') : svg);
 function panShift() {
   const p = drawn.cam;
-  if (st.print || st.fixedSize || !p || p.z !== st.cam.z || st.model.members.length < PAN_SHIFT_FROM) return false;
+  if (st.print || st.fixedSize || !p || p.z !== st.cam.z || st.model.members.length < PAN_SHIFT_FROM || splitWas !== 'off') return false; // (a split view is drawn afresh)
   const dx = (p.x - st.cam.x) * p.z, dy = (st.cam.y - p.y) * p.z, t = `translate(${dx.toFixed(1)} ${dy.toFixed(1)})`;
   for (const layer of [...svg.children, ...$('#view-cursor').children]) layer.setAttribute('transform', t);
   const c = document.getElementById('view-canvas');
@@ -10181,18 +10218,57 @@ function panShift() {
   return true;
 }
 function panSettle() { if (drawn.shifted) render(); }
+// Split view (Model ▾ ▸ Split view): 'off', 'v' (the Model view above the view chosen) or 'h' (beside it), kept in this
+// browser. It shows with any view but Model chosen (N, V, M, δ, IL, Check), on a screen larger than a phone's.
+const SPLIT_KEY = 'frame-studio-split';
+function splitMode() { try { const v = localStorage.getItem(SPLIT_KEY); return v === 'v' || v === 'h' ? v : 'off'; } catch (e) { return 'off'; } }
+const splitShown = () => st.view !== 'model' && st.view !== 'custom' && splitMode() !== 'off' && !onPhone();
+// the panes laid out as splitShown() says, at the start of every redraw; when they change, the structure is fitted
+// to the pane again (each half then shows all of it)
+let splitWas = 'off';
+function splitSync() {
+  const mode = splitShown() ? splitMode() : 'off';
+  if (mode !== splitWas) {
+    splitWas = mode;
+    wrap.classList.toggle('split', mode !== 'off'); wrap.classList.toggle('side', mode === 'h');
+    VIEW_MODEL.toggleAttribute('hidden', mode === 'off'); $('#pane-tag').hidden = mode === 'off'; // (an svg has no .hidden of its own)
+    for (const b of [$('#view-seg [data-view="model"]'), $('#btn-custom-opts')]) b.classList.toggle('also', mode !== 'off');
+    forgetViewSize();
+    if (st.model && st.model.nodes.length) { const s = svg; svg = VIEW; fitCam(); svg = s; }
+  }
+  return mode;
+}
+// Every redraw on screen draws the drawing (#view) and then, in a split view, the Model pane as the Model view: with
+// its own model layer cache (a full redraw of the drawing redraws it too), and none of the drawing's own parts (the
+// prompt, the bars, the probe, the banner, the legend). Off screen (report figures, the SVG export) it draws only the
+// svg it is given.
+let modelPaneDrawing = false, eventPane = VIEW; // (the footer's prompt is for the pane the mouse is in)
 function render(cursorOnly = false) {
   // the page is still loading its scripts (a resize can ask for a redraw between two of them): the first real
   // redraw comes when the last one has loaded
   if (typeof displayOpts !== 'function') return;
+  if (svg !== VIEW && svg !== VIEW_MODEL) { drawPane(cursorOnly); return; }
+  const layout = splitSync(), was = svg;
+  eventPane = layout === 'off' ? VIEW : was;
+  try {
+    svg = VIEW;
+    const full = drawPane(cursorOnly);
+    if (layout !== 'off') {
+      const v = st.view, d = drawn, ds = st.diagScales, d1 = st.diagScale;
+      svg = VIEW_MODEL; st.view = 'model'; drawn = drawnModelPane; modelPaneDrawing = true;
+      try { drawPane(cursorOnly && !full); } finally { st.view = v; drawn = d; modelPaneDrawing = false; st.diagScales = ds; st.diagScale = d1; }
+    }
+  } finally { svg = layout === 'off' ? VIEW : was; }
+}
+function drawPane(cursorOnly = false) {
   if (panTimer) { clearTimeout(panTimer); panTimer = 0; }
   if (drawn.shifted) { // a slid picture is drawn afresh in its place
     drawn.shifted = false; cursorOnly = false;
     const c = document.getElementById('view-canvas'); if (c) c.style.transform = '';
   }
-  if (!st.print) { renderPrompt(); renderCmdButtons(); } // the footer's prompt follows the tool and its step
-  if (!st.print) renderTouchUi(); // the Done button of a touch screen (app-touch.js)
-  if (!st.print && st.optReady) renderOptBar(); // the tool's settings across the top of the drawing
+  if (!st.print && !modelPaneDrawing) { const s = svg; svg = eventPane; renderPrompt(); svg = s; renderCmdButtons(); } // the footer's prompt follows the tool and its step
+  if (!st.print && !modelPaneDrawing) renderTouchUi(); // the Done button of a touch screen (app-touch.js)
+  if (!st.print && !modelPaneDrawing && st.optReady) renderOptBar(); // the tool's settings across the top of the drawing
   forgetViewSize(); // measured once here, then remembered for every point this redraw draws
   const { w, h } = viewSize();
   // (accent here is the drawing's selection color, --select: the selection, the cursor's previews and snaps, the probe;
@@ -10205,7 +10281,7 @@ function render(cursorOnly = false) {
   const onScreen = !st.print && !st.fixedSize;
   // Display ▾ "Draw the model on a canvas": the model layer is built as stand-ins and painted on a canvas under
   // the SVG, which then holds only the cursor layer
-  const canvasOn = onScreen && !!displayOpts().canvas;
+  const canvasOn = onScreen && !modelPaneDrawing && !!displayOpts().canvas;
   vdomOn = false;
   const key = onScreen && cursorOnly && !st.drag && !st.gridPick && st.tool !== 'delete' ? modelLayerKey(w, h, C) : null;
   const full = !(key !== null && key === drawn.key && drawn.model === st.model && (drawn.results === st.results || !viewShowsResults()) && drawn.infl === st.infl && drawn.inflPath === st.inflPath && drawn.cursor && drawn.cursor.parentNode === cursorHost());
@@ -10357,7 +10433,7 @@ function render(cursorOnly = false) {
 
   // deformed shape
   if (R && !R.envelope && (view === 'deformed' || has('deformed'))) drawDeformed(g, C, custom);
-  if (!st.fixedSize) {
+  if (!st.fixedSize && !modelPaneDrawing) {
     $('#probe').hidden = true;
     if (R && st.probe && PROBE_VIEWS.includes(view)) drawProbe(g, C);
   }
@@ -10404,15 +10480,15 @@ function render(cursorOnly = false) {
   }
   }
   vdomOn = false; viewCull = null;
-  if (full && onScreen) paintModelCanvas(canvasOn ? modelRoot : null, w, h, C);
-  if (st.fixedSize) return; // off-screen figure: no cursor, banner or legend
+  if (full && onScreen && !modelPaneDrawing) paintModelCanvas(canvasOn ? modelRoot : null, w, h, C);
+  if (st.fixedSize) return full; // off-screen figure: no cursor, banner or legend
   // from here on: the cursor layer
   if (full) {
     // (in its own SVG over the drawing: a mouse move then repaints only this layer, not the model under it)
     const host = cursorHost(), over = $('#view-cursor');
     if (host !== svg) { host.setAttribute('viewBox', svg.getAttribute('viewBox') || `0 0 ${w} ${h}`); host.replaceChildren(); }
     else if (svg === $('#view') && over.firstChild) over.replaceChildren(); // (the option just turned off)
-    $('#wrap').classList.toggle('own-cursor', host !== svg);
+    if (!modelPaneDrawing) $('#wrap').classList.toggle('own-cursor', host !== svg);
     g = el('g', {}); host.appendChild(g);
     Object.assign(drawn, { cam: onScreen ? { ...st.cam } : drawn.cam, key: onScreen ? modelLayerKey(w, h, C) : null, cursor: onScreen ? g : null, model: st.model, results: st.results, infl: st.infl, inflPath: st.inflPath });
   } else { g = drawn.cursor; g.replaceChildren(); }
@@ -10673,6 +10749,7 @@ function render(cursorOnly = false) {
     } else g.appendChild(el('circle', { cx, cy, r: 6, fill: 'none', stroke: C.accent, 'stroke-width': 1.5 }));
   }
 
+  if (modelPaneDrawing) return full; // (the banner and the legend are the drawing's)
   // banner + legend
   const banner = $('#banner');
   banner.hidden = !(st.error || st.solving) || view === 'model';
@@ -10683,6 +10760,7 @@ function render(cursorOnly = false) {
   // a message still showing keeps above the touch buttons and the legend as they come and go (placeToast)
   const toast = document.querySelector('.toast');
   if (toast) placeToast(toast);
+  return full;
 }
 
 const fLen = v => `${fmtQ('len', toU('len', v), x => fmt(x, 2))} ${unit('len')}`;
@@ -11317,9 +11395,12 @@ const modelHasResults = () => ['N', 'V', 'M', 'deformed', 'R'].some(k => customL
 // each diagram keeps one color in the custom view so they can be told apart when overlaid
 const layerColour = (k, C) => ({ N: C.axial, V: C.shear, M: C.diag }[k]);
 function renderCustomMenu() {
-  const ly = customLayers();
+  const ly = customLayers(), sp = splitMode();
   $('#custom-menu').innerHTML = `<h4>Show in the Model view</h4>${LAYERS.map(([k, l]) =>
-    `<label class="chk"><input type="checkbox" data-layer="${k}" ${ly[k] ? 'checked' : ''}> ${l}</label>`).join('')}`;
+    `<label class="chk"><input type="checkbox" data-layer="${k}" ${ly[k] ? 'checked' : ''}> ${l}</label>`).join('')}` +
+    (onPhone() ? '' : `<h4>Split view</h4>${[['off', 'Off'], ['v', 'Model above the view'], ['h', 'Model beside the view']].map(([k, l]) =>
+      `<label class="chk"><input type="radio" name="split" data-split="${k}" ${k === sp ? 'checked' : ''}> ${l}</label>`).join('')}
+      <p class="hint" style="margin:4px 0 0;max-width:250px;white-space:normal">With N, V, M, δ, IL or Check chosen, the Model view stays in view beside it, at the same zoom.</p>`);
 }
 // ▾ next to δ (deflection): which values are written on the deformed shape (kept with the Display options)
 function setDefMenu(open) {
@@ -11570,7 +11651,7 @@ const nodeBarHTML = () => `<b class="ob-name">Node</b>` + obBox('data-nt="x"', '
 // way (editSelection), as one undo step.
 const SUPPORT_PRESETS = { free: ['free', 'free', 'free'], pin: ['fixed', 'fixed', 'free'], roller: ['free', 'fixed', 'free'], fixed: ['fixed', 'fixed', 'fixed'] };
 const supportPreset = sp => Object.keys(SUPPORT_PRESETS).find(k => SUPPORT_PRESETS[k].join() === [sp.x, sp.y, sp.r].join()) || '';
-const selBarOn = () => !st.xcmd && !st.paste && (st.tool === 'select' || st.tool === 'box') && st.view !== 'influence'
+const selBarOn = () => !st.xcmd && !st.paste && (st.tool === 'select' || st.tool === 'box') && evView() !== 'influence'
   && st.sel.nodes.size + st.sel.members.size === 1 && !st.sel.dims.size;
 function selBarHTML() {
   const nodes = [...st.sel.nodes].map(nodeById).filter(Boolean), mbs = [...st.sel.members].map(memberById).filter(Boolean);
@@ -11995,7 +12076,7 @@ function placeThermal(px, py) {
   const hm = hitMember(px, py, 10), D = loadDefaults(), cs = editCaseId();
   if (!hm) { flash('Click a member to give it the temperature change.', true); return; }
   if (hm.mb.tensionOnly) { flash(cableLoadMsg(hm.mb), true); return; }
-  if (st.view !== 'model' && st.view !== 'custom') document.querySelector('#view-seg [data-view="model"]').click();
+  if (st.view !== 'model' && st.view !== 'custom' && !splitShown()) document.querySelector('#view-seg [data-view="model"]').click();
   const id = hm.mb.id;
   let added = [];
   commit(() => {
@@ -12014,7 +12095,7 @@ function placeLoad(tool, px, py) {
   if (t.over) { flash(typedTooFar(t), true); return; }
   if (t.mb && t.mb.tensionOnly) { st.typed = ''; flash(cableLoadMsg(t.mb), true); render(); return; }
   st.typed = ''; // a typed distance is for this load only
-  if (st.view !== 'model' && st.view !== 'custom') document.querySelector('#view-seg [data-view="model"]').click();
+  if (st.view !== 'model' && st.view !== 'custom' && !splitShown()) document.querySelector('#view-seg [data-view="model"]').click();
   let info, added = [];
   commit(() => {
     const L = caseLoads(cs, true);
@@ -12118,7 +12199,7 @@ function placeSupport(tool, px, py, angleOver) {
   // on a node: that node; on a member: a new node there (splitting it); in empty space: a new node at the
   // snapped point, on its own (members can be drawn to it later)
   const hit = hitNode(px, py);
-  if (st.view !== 'model' && st.view !== 'custom') document.querySelector('#view-seg [data-view="model"]').click();
+  if (st.view !== 'model' && st.view !== 'custom' && !splitShown()) document.querySelector('#view-seg [data-view="model"]').click();
   const [x, y, r] = SUPPORT_TOOLS[tool], angle = angleOver != null ? angleOver : supportAngle(tool);
   st.typed = ''; st.supAngle = null; // a typed angle is for this support only
   let id;
@@ -12183,7 +12264,7 @@ function placeHinge(px, py) {
   if (!t) { flash(st.typed ? 'Point at a member to put the hinge that far along it.' : 'Click a node or a member to put a hinge there.', true); return; }
   if (t.kind === 'over') { flash(t.text.replace(/^member \d+: /, 'That is ') + '.', true); return; }
   if (t.kind === 'cable') { st.typed = ''; flash('A cable is always pinned at both ends: there is no hinge to add or remove there.'); render(); return; }
-  if (st.view !== 'model' && st.view !== 'custom') document.querySelector('#view-seg [data-view="model"]').click();
+  if (st.view !== 'model' && st.view !== 'custom' && !splitShown()) document.querySelector('#view-seg [data-view="model"]').click();
   st.typed = '';
   commit(() => {
     if (t.kind === 'new') {
@@ -12203,7 +12284,7 @@ function finishDistLoad(d) {
   const mb = memberById(d.mb), D = loadDefaults(), cs = editCaseId();
   if (!mb) return;
   if (mb.tensionOnly) { flash(cableLoadMsg(mb), true); render(); return; }
-  if (st.view !== 'model' && st.view !== 'custom') document.querySelector('#view-seg [data-view="model"]').click();
+  if (st.view !== 'model' && st.view !== 'custom' && !splitShown()) document.querySelector('#view-seg [data-view="model"]').click();
   const a = Math.min(d.a, d.b), b = Math.max(d.a, d.b);
   let info, added = [];
   // the options bar's direction (global or member axes) and shape (uniform, or linear from a start to an end value)
@@ -13148,7 +13229,7 @@ const sameInfl = (a, b) => (!a || !b ? !a && !b : a.kind === b.kind && a.q === b
 // goes above the point: the readout of the line's value sits below the cursor
 function drawInflHover(g, C) {
   const t = st.inflHover;
-  if (!t || !st.mouse || st.drag || st.view !== 'influence' || sameInfl(t, st.infl)) return;
+  if (!t || !st.mouse || st.drag || evView() !== 'influence' || sameInfl(t, st.infl)) return;
   const ghost = { stroke: C.diag, 'stroke-dasharray': '4 3', opacity: 0.75, 'pointer-events': 'none' };
   if (t.kind === 'reaction') {
     const n = nodeById(t.node); if (!n) return;
@@ -13354,9 +13435,15 @@ function drawTrain(g, C, scale) {
 }
 
 /* ---------------- hover readout in result views ---------------- */
+// the readout beside the cursor, kept inside the drawing's box (in a split view the pane under the cursor is a half of it)
+function placeReadout(ro, px, py, room) {
+  const r = wrap.getBoundingClientRect(), p = svg.getBoundingClientRect(), x = px + p.left - r.left, y = py + p.top - r.top;
+  ro.style.left = Math.min(x + 16, r.width - room) + 'px';
+  ro.style.top = Math.min(y + 16, r.height - ro.offsetHeight - 8) + 'px';
+}
 function updateReadout(px, py) {
   const ro = $('#readout');
-  if (st.view === 'influence') { // ordinate for a unit load at the point under the cursor
+  if (evView() === 'influence') { // ordinate for a unit load at the point under the cursor
     const D = st.inflDraw, hm = D && hitMember(px, py, 12), pts = hm && D.res.lines.get(hm.mb.id);
     if (!pts) { ro.hidden = true; return; }
     const x = hm.t * memberFrame(hm.mb).L;
@@ -13364,22 +13451,18 @@ function updateReadout(px, py) {
     const sp = pts[k + 1].x - pts[k].x, f = sp > 1e-12 ? Math.min(1, Math.max(0, (x - pts[k].x) / sp)) : 0, v = pts[k].v + (pts[k + 1].v - pts[k].v) * f;
     ro.textContent = `Unit load on member ${hm.mb.id}\nx = ${fmt(toU('len', x), 2)} ${unit('len')} from node ${hm.mb.i}\n${inflTargetText(st.infl)}\n= ${inflFmt(st.infl, v)} per ${unit('force')}`;
     ro.hidden = false;
-    const r = wrap.getBoundingClientRect();
-    ro.style.left = Math.min(px + 16, r.width - 220) + 'px';
-    ro.style.top = Math.min(py + 16, r.height - ro.offsetHeight - 8) + 'px';
+    placeReadout(ro, px, py, 220);
     return;
   }
-  if (st.view === 'check') { // the member's steel check in a few lines
+  if (evView() === 'check') { // the member's steel check in a few lines
     const hm = hitMember(px, py, 12), txt = hm && steelReadout(hm.mb);
     if (!txt) { ro.hidden = true; return; }
     ro.textContent = txt; ro.hidden = false;
-    const r = wrap.getBoundingClientRect();
-    ro.style.left = Math.min(px + 16, r.width - 260) + 'px';
-    ro.style.top = Math.min(py + 16, r.height - ro.offsetHeight - 8) + 'px';
+    placeReadout(ro, px, py, 260);
     return;
   }
-  const modelDiagrams = st.view === 'model' && ['N', 'V', 'M', 'deformed'].some(k => customLayers()[k]);
-  if (!st.results || (st.view === 'model' && !modelDiagrams)) { ro.hidden = true; return; }
+  const modelDiagrams = evView() === 'model' && ['N', 'V', 'M', 'deformed'].some(k => customLayers()[k]);
+  if (!st.results || (evView() === 'model' && !modelDiagrams)) { ro.hidden = true; return; }
   const hm = hitMember(px, py, 12);
   if (!hm) { ro.hidden = true; return; }
   const stations = st.results.stations.get(hm.mb.id);
@@ -13405,15 +13488,13 @@ function updateReadout(px, py) {
     `N = ${fmt(toU('force', lerp('N')))} ${unit('force')}\nV = ${fmt(toU('force', (displayOpts().flipV ? -1 : 1) * lerp('V')))} ${unit('force')}\n` +
     `M = ${fmt(toU('moment', shownM(lerp('M'))))} ${unit('moment')}\nδ = ${fdisp(Math.hypot(lerp('u'), lerp('v')))} ${unit('disp')}` +
     // with the deformed shape shown: every part of the movement, and the rotation
-    ((st.view === 'deformed' || (st.view === 'model' && customLayers().deformed)) ? (() => {
+    ((evView() === 'deformed' || (evView() === 'model' && customLayers().deformed)) ? (() => {
       const { c, s } = memberFrame(hm.mb), u = lerp('u'), v = lerp('v');
       const rz = span > 1e-12 ? (stations[k + 1].v - stations[k].v) / span : stationRotation(stations, k);
       return `\nDx = ${fmtDef('dx', c * u - s * v)}   Dy = ${fmtDef('dy', s * u + c * v)}\nDu = ${fmtDef('du', u)}   Dv = ${fmtDef('dv', v)}\nRz = ${fmtDef('rz', rz)}`;
     })() : '');
   ro.hidden = false;
-  const r = wrap.getBoundingClientRect();
-  ro.style.left = Math.min(px + 16, r.width - 200) + 'px';
-  ro.style.top = Math.min(py + 16, r.height - ro.offsetHeight - 8) + 'px';
+  placeReadout(ro, px, py, 200);
 }
 
 </script>
@@ -13422,7 +13503,7 @@ function updateReadout(px, py) {
 // One of the app's scripts (index.html loads them in order; they share one global scope, as when they were one file).
 /* ---------------- pointer interaction ---------------- */
 function pos(e) { const r = svg.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
-svg.addEventListener('pointerdown', e => {
+onDrawing('pointerdown', e => {
   const [px, py] = pos(e);
   try { svg.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone: drag still works inside the drawing */ }
   closeCtxMenu();
@@ -13434,7 +13515,7 @@ svg.addEventListener('pointerdown', e => {
   }
   if (st.paste) { st.mouse = [px, py]; st.pasteShift = e.shiftKey; placePaste(); return; }
   // Influence view: a click picks what the line is for; elsewhere it pans
-  if (st.view === 'influence' && (st.tool === 'select' || st.tool === 'box')) {
+  if (evView() === 'influence' && (st.tool === 'select' || st.tool === 'box')) {
     if (!pickInfluence(px, py)) st.drag = { kind: 'pan', px, py, cam: { ...st.cam } };
     else if (st.infl.kind === 'section') st.drag = { kind: 'infl' }; // the section can then be slid along the members
     return;
@@ -13462,7 +13543,7 @@ svg.addEventListener('pointerdown', e => {
     }
   }
   // result diagrams: clicking a member pins a probe there (like Ftool); clicking elsewhere removes it
-  if ((st.tool === 'select' || st.tool === 'box') && st.results && PROBE_VIEWS.includes(st.view)) {
+  if ((st.tool === 'select' || st.tool === 'box') && st.results && PROBE_VIEWS.includes(evView())) {
     const hm = hitMember(px, py, 14);
     if (hm) { setProbe(hm); return; }
     if (st.probe) { st.probe = null; render(); }
@@ -13487,7 +13568,7 @@ svg.addEventListener('pointerdown', e => {
       if (arrow) st.drag = moveFrom(p, [n.x, n.y], n.id);
       return done();
     }
-    const dm = st.view === 'model' && dimsShown('model') && hitDim(px, py);
+    const dm = evView() === 'model' && dimsShown('model') && hitDim(px, py);
     if (dm) {
       const p = pick('dim', dm.id);
       // part of a bigger selection: move everything; on its own: slide the line sideways (snapped)
@@ -13594,7 +13675,7 @@ svg.addEventListener('pointerdown', e => {
     } else if (st.sel.nodes.size || st.sel.members.size || st.sel.dims.size) { clearSel(); renderPanel(); render(); } // empty space: nothing selected, as with Select
   }
 });
-svg.addEventListener('pointermove', e => {
+onDrawing('pointermove', e => {
   const [px, py] = pos(e);
   st.mouse = [px, py];
   st.mouseClient = [e.clientX, e.clientY];
@@ -13626,7 +13707,7 @@ svg.addEventListener('pointermove', e => {
     st.aimTarget = st.aimOrtho ? pointTarget(...st.aim) : nodePickTarget(px, py, pickTolFor());
     st.aim = [st.aimTarget.x, st.aimTarget.y];
   }
-  if (st.tool === 'dim' && !hn && st.view === 'model') { const lp = hitLoadPoint(px, py); if (lp) st.aim = lp.xy; }
+  if (st.tool === 'dim' && !hn && evView() === 'model') { const lp = hitLoadPoint(px, py); if (lp) st.aim = lp.xy; }
   // the readout: the point a click would really use (on the grid, a node or a member), not the bare cursor
   const use = (st.xcmd && !st.xcmd.selecting ? st.xcmd.aim : st.aim) || [wx, wy];
   $('#coords').textContent = `x ${fmt(toU('len', use[0]), 2)}  y ${fmt(toU('len', use[1]), 2)} ${unit('len')}`;
@@ -13722,7 +13803,7 @@ svg.addEventListener('pointermove', e => {
   st.pasteShift = e.shiftKey;
   if (st.paste || st.gridPick || st.xcmd || ['node', 'hinge', 'member', 'temp', 'dim', 'force', 'moment', 'dist', 'pin', 'fixsup', 'roller'].includes(st.tool)) render(true); // only the cursor layer, when the model layer can stay
   // Influence view: the mark a click would place follows the cursor (redrawn only when it lands somewhere else)
-  if (st.view === 'influence' && (st.tool === 'select' || st.tool === 'box') && !st.drag) {
+  if (evView() === 'influence' && (st.tool === 'select' || st.tool === 'box') && !st.drag) {
     const t = inflTargetAt(px, py), now = t && !sameInfl(t, st.infl) ? t : null;
     if (!sameInfl(now, st.inflHover)) { st.inflHover = now; render(true); }
   } else if (st.inflHover) { st.inflHover = null; render(true); }
@@ -13739,7 +13820,7 @@ svg.addEventListener('pointermove', e => {
   } else { st.hoverLoad = null; st.hoverDel = null; }
   updateReadout(px, py);
 });
-svg.addEventListener('pointerup', e => {
+onDrawing('pointerup', e => {
   if (st.gridPick && st.gridPick.down) { finishGridPick(); return; }
   const d = st.drag;
   st.drag = null;
@@ -13850,10 +13931,10 @@ function startMove(px, py, ref, grabId, collapse) {
   for (const id of st.sel.dims) { const dm = dimById(id); if (dm) for (const p of [dm.a, dm.b]) if (p.node == null && p.load == null) pts.push({ p, x: p.x, y: p.y }); }
   return { kind: 'move', px, py, w0: toWorld(px, py), ref, id: grabId, nodes, pts, collapse, moved: false, before: snapshot() };
 }
-svg.addEventListener('pointerleave', () => { st.mouse = null; $('#readout').hidden = true; if (!st.drag) render(); });
-svg.addEventListener('contextmenu', e => e.preventDefault());
-svg.addEventListener('pointerleave', () => { if (st.hoverDel || st.hoverLoad) { st.hoverDel = null; st.hoverLoad = null; render(); } });
-svg.addEventListener('wheel', e => {
+onDrawing('pointerleave', () => { st.mouse = null; $('#readout').hidden = true; if (!st.drag) render(); });
+onDrawing('contextmenu', e => e.preventDefault());
+onDrawing('pointerleave', () => { if (st.hoverDel || st.hoverLoad) { st.hoverDel = null; st.hoverLoad = null; render(); } });
+onDrawing('wheel', e => {
   e.preventDefault();
   const [px, py] = pos(e);
   const [wx, wy] = toWorld(px, py);
@@ -13913,7 +13994,7 @@ function boxContents(d) {
     const a = toScreen(nodeById(mb.i).x, nodeById(mb.i).y), b = toScreen(nodeById(mb.j).x, nodeById(mb.j).y);
     if (crossing ? touches(a, b) : inside(a) && inside(b)) got.members.add(mb.id);
   }
-  if (st.view === 'model' && dimsShown('model')) for (const dm of st.model.dims || []) { // dimension lines, judged by the line itself
+  if (evView() === 'model' && dimsShown('model')) for (const dm of st.model.dims || []) { // dimension lines, judged by the line itself
     const pa = dimPt(dm.a), pb = dimPt(dm.b); if (!pa || !pb) continue;
     const G = dimGeom(pa, pb, dm.kind, dm.offset), a = toScreen(...G.A2), b = toScreen(...G.B2);
     if (crossing ? touches(a, b) : inside(a) && inside(b)) got.dims.add(dm.id);
@@ -13930,7 +14011,7 @@ function selectOnly(kind, id) {
 // ratio, what governs and Working… at the top, then its lengths), highlighted while it stays picked.
 function openPicked(member) {
   if (st.tab === 'elements') return;
-  if (member && st.view === 'check') { st.tab = 'design'; st.focusCheck = { scroll: true }; }
+  if (member && evView() === 'check') { st.tab = 'design'; st.focusCheck = { scroll: true }; }
   else st.tab = 'props';
 }
 window.addEventListener('resize', render);
@@ -14104,7 +14185,7 @@ function setTool(t) {
   closeToolFly();
   svg.style.cursor = t === 'select' ? 'default' : 'crosshair';
   if (t === 'dim') {
-    if (st.view !== 'model') document.querySelector('#view-seg [data-view="model"]').click();
+    if (st.view !== 'model' && !splitShown()) document.querySelector('#view-seg [data-view="model"]').click(); // (a split view shows it already)
     flash('Dimension: click two points (nodes or grid points), then click where the line goes.');
   }
   render();
@@ -14284,7 +14365,7 @@ window.addEventListener('keydown', e => {
   }
 }, true);
 ['resize', 'blur'].forEach(ev => window.addEventListener(ev, closeCtxMenu));
-svg.addEventListener('wheel', closeCtxMenu, { passive: true });
+onDrawing('wheel', closeCtxMenu, { passive: true });
 function toggleSnap() { st.snap = !st.snap; $('#btn-snap').classList.toggle('on', st.snap); render(); }
 
 /* ---------------- grid origin ---------------- */
@@ -14458,6 +14539,7 @@ for (const [id, which] of [['#btn-undo', 'undo'], ['#btn-redo', 'redo']]) {
 }
 document.querySelectorAll('#view-seg button[data-view]').forEach(b => b.addEventListener('click', () => {
   st.view = b.dataset.view;
+  if (st.view !== 'model' && st.view !== 'custom') st.lastView = st.view; // (what a split view, turned on in the Model view, shows beside it)
   document.querySelectorAll('#view-seg button[data-view]').forEach(x => x.classList.toggle('on', x === b));
   $('#btn-custom-opts').classList.toggle('on', st.view === 'model'); // the ▾ belongs to the Model button
   $('#btn-def-opts').classList.toggle('on', st.view === 'deformed'); // and this one to the deformed shape (δ)
@@ -17408,9 +17490,9 @@ function toolPrompt() {
   if (st.xcmd) return xcmdPrompt();
   if (st.gridPick) return 'Grid: click a node, a point on a member or anywhere for the grid to pass through, or press there and drag a line to turn the grid along it (Shift: 15° steps) · Esc cancels';
   if (st.paste) return 'Paste: click where it goes (the marked node lands there) · Shift keeps it level or plumb · Esc stops';
-  if (st.view === 'influence' && (st.tool === 'select' || st.tool === 'box')) return 'Influence line: click a support for its reaction, or a point on a member for M, V or N there';
+  if (evView() === 'influence' && (st.tool === 'select' || st.tool === 'box')) return 'Influence line: click a support for its reaction, or a point on a member for M, V or N there';
   switch (st.tool) {
-    case 'select': return st.view === 'model' ? 'Select: click a node, member or load · drag to move it · Shift-click adds · drag empty space to pan · right-click for a menu'
+    case 'select': return evView() === 'model' ? 'Select: click a node, member or load · drag to move it · Shift-click adds · drag empty space to pan · right-click for a menu'
       : 'Hover a member for its values · click to select · right-click for a menu';
     case 'box': return 'Box select: drag left to right for what is fully inside, right to left for what it touches';
     case 'node': return st.typed ? 'Node: Enter places it at the typed x, y (@dx, dy: from the last node) · Esc clears'
@@ -20223,11 +20305,20 @@ document.addEventListener('click', () => { if (!$('#report-menu').hidden) setRep
 $('#btn-custom-opts').addEventListener('click', e => {
   e.stopPropagation();
   const open = $('#custom-menu').hidden;
-  if (open && st.view !== 'model') document.querySelector('#view-seg [data-view="model"]').click(); // ▾ also switches to the Model view
+  if (open && st.view !== 'model' && !splitShown()) document.querySelector('#view-seg [data-view="model"]').click(); // ▾ also switches to the Model view (a split view shows it already)
   setCustomMenu(open);
 });
 $('#custom-menu').addEventListener('click', e => e.stopPropagation());
+// Split view (kept in this browser). Chosen in the Model view, it shows the view last chosen (M at first) beside it,
+// as it does when the choice already ticked is clicked again there (which makes no change event)
+function applySplit(sp) {
+  try { localStorage.setItem(SPLIT_KEY, sp); } catch (err) { /* storage unavailable */ }
+  if (sp !== 'off' && (st.view === 'model' || st.view === 'custom')) document.querySelector(`#view-seg [data-view="${st.lastView || 'M'}"]`).click();
+  else render();
+}
+$('#custom-menu').addEventListener('click', e => { const sp = e.target.dataset && e.target.dataset.split; if (sp && sp === splitMode()) applySplit(sp); });
 $('#custom-menu').addEventListener('change', e => {
+  if (e.target.dataset.split) { applySplit(e.target.dataset.split); return; }
   const k = e.target.dataset.layer; if (!k) return;
   const ly = customLayers(); ly[k] = e.target.checked;
   try { localStorage.setItem(LAYER_KEY, JSON.stringify(ly)); } catch (err) { /* storage unavailable */ }
