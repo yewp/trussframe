@@ -208,8 +208,9 @@ main { display: grid; grid-template-columns: auto 1fr 380px; min-height: 0; }
 .canvas-wrap.split.side #view { grid-area: 1 / 2; }
 .canvas-wrap.split #view-cursor, .canvas-wrap.split #view-canvas { top: 50%; height: 50%; }
 .canvas-wrap.split.side #view-cursor, .canvas-wrap.split.side #view-canvas { top: 0; height: 100%; left: 50%; width: 50%; }
-.canvas-wrap.split::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--line); pointer-events: none; }
-.canvas-wrap.split.side::after { right: auto; top: 0; bottom: 0; left: 50%; border-top: 0; border-left: 1px solid var(--line); }
+/* (the line between the halves in the muted ink, half strength: in the grid's own color it was lost among its lines) */
+.canvas-wrap.split::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--muted); opacity: .5; pointer-events: none; }
+.canvas-wrap.split.side::after { right: auto; top: 0; bottom: 0; left: 50%; border-top: 0; border-left: 1px solid var(--muted); }
 .canvas-wrap.split .probe, .canvas-wrap.split .banner { top: calc(50% + 12px); }
 .canvas-wrap.split.side .probe, .canvas-wrap.split.side .banner { top: calc(12px + var(--tools-h, 0px) + var(--ob-h, 0px)); left: calc(50% + 12px); }
 .canvas-wrap.split.side .probe { max-width: calc(50% - 24px); }
@@ -8253,11 +8254,15 @@ new ResizeObserver(() => {
 // A split view's Model pane works as the drawing does: the drawing's own listeners listen on both panes (onDrawing),
 // and an event runs with svg set to the pane it is on (its coordinates, its pointer capture) and with that pane's view
 // (evView(): the Model pane is the Model view, whatever view is chosen). The pane is set as the event comes down
-// through the drawing's box, before any of the drawing's listeners hear it (app-touch.js's included).
+// through the drawing's box, before any of the drawing's listeners hear it (app-touch.js's included). Two fingers
+// stay with the pane the first came down on, even when the second lands on the other one: their pinch is then
+// measured in one pane's coordinates (app-touch.js holds that finger in the same pane).
 const onDrawing = (type, fn, opts) => { VIEW.addEventListener(type, fn, opts); VIEW_MODEL.addEventListener(type, fn, opts); };
 const evView = () => (svg === VIEW_MODEL ? 'model' : st.view);
+const inDrawing = t => !!t && (t === VIEW || VIEW.contains(t) || t === VIEW_MODEL || VIEW_MODEL.contains(t));
 for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'pointerover', 'pointerleave', 'wheel', 'contextmenu']) {
   wrap.addEventListener(type, e => {
+    if (e.pointerType === 'touch' && !e.isPrimary && typeof touchPts !== 'undefined' && touchPts.size) return; // (a finger after the first)
     const t = e.target, p = t === VIEW_MODEL || VIEW_MODEL.contains(t) ? VIEW_MODEL : t === VIEW || VIEW.contains(t) ? VIEW : null;
     if (p && p !== svg) { svg = p; if (typeof renderPrompt === 'function') renderPrompt(); } // (the footer's prompt is the pane's)
   }, true);
@@ -9523,11 +9528,12 @@ function touchReach(on) { pickScale = on ? 2 : 1; SNAP_PX = on ? 16 : 10; }
 function touchDown(e) {
   if (touchMade.has(e)) return;
   if (e.pointerType !== 'touch') { touchReach(false); return; }
-  if (e.target !== svg && !svg.contains(e.target)) return;
+  if (!inDrawing(e.target)) return; // (in a split view, either pane: svg is the one the first finger came down on)
   touchSeen = true; touchReach(true);
   // The drawing itself holds every finger from here on. Without this a finger belongs to whatever piece of the
   // drawing it came down on, and when a redraw replaces that piece its moves and its lift never arrive: the
-  // finger then counts as still down, and two fingers no longer pan and zoom.
+  // finger then counts as still down, and two fingers no longer pan and zoom. (A second finger on the other pane
+  // of a split view is held by the first one's pane, so the two are measured in the same coordinates.)
   try { svg.setPointerCapture(e.pointerId); } catch (err) { /* not a live pointer */ }
   if (e.isPrimary) { touchPts.clear(); touchPinch = null; touchIdle = false; } // the first finger down: none can be left over
   const p = pos(e);
@@ -9681,11 +9687,12 @@ function renderTouchUi() {
     ed.style.left = !ed.hidden && left ? left.offsetLeft + left.offsetWidth + 8 + 'px' : '';
   }
   // the legend (bottom right of the drawing) keeps to the right of these buttons, on more lines if it must: on a
-  // phone the Check view's legend ran on under Edit
+  // phone the Check view's legend ran on under Edit. Beside the Model view (a split view), it keeps to the view's half.
   const lg = document.getElementById('legend');
   if (lg) {
     const shown = [b, d, ed].filter(x => x && !x.hidden), right = shown.length ? Math.max(...shown.map(x => x.offsetLeft + x.offsetWidth)) : 0;
-    lg.style.left = right ? `${right + 10}px` : '';
+    const from = Math.max(right ? right + 10 : 0, wrap.classList.contains('side') ? Math.round(wrap.clientWidth / 2) + 12 : 0);
+    lg.style.left = from ? `${from}px` : '';
   }
 }
 // Done pressed while a finger still aims (the next member's end, say): what it was about to place is dropped, not
@@ -10219,10 +10226,10 @@ function panShift() {
 }
 function panSettle() { if (drawn.shifted) render(); }
 // Split view (Model ▾ ▸ Split view): 'off', 'v' (the Model view above the view chosen) or 'h' (beside it), kept in this
-// browser. It shows with any view but Model chosen (N, V, M, δ, IL, Check), on a screen larger than a phone's.
+// browser. It shows with any view but Model chosen (N, V, M, δ, IL, Check), on a phone as well.
 const SPLIT_KEY = 'frame-studio-split';
 function splitMode() { try { const v = localStorage.getItem(SPLIT_KEY); return v === 'v' || v === 'h' ? v : 'off'; } catch (e) { return 'off'; } }
-const splitShown = () => st.view !== 'model' && st.view !== 'custom' && splitMode() !== 'off' && !onPhone();
+const splitShown = () => st.view !== 'model' && st.view !== 'custom' && splitMode() !== 'off';
 // the panes laid out as splitShown() says, at the start of every redraw; when they change, the structure is fitted
 // to the pane again (each half then shows all of it)
 let splitWas = 'off';
@@ -11398,9 +11405,9 @@ function renderCustomMenu() {
   const ly = customLayers(), sp = splitMode();
   $('#custom-menu').innerHTML = `<h4>Show in the Model view</h4>${LAYERS.map(([k, l]) =>
     `<label class="chk"><input type="checkbox" data-layer="${k}" ${ly[k] ? 'checked' : ''}> ${l}</label>`).join('')}` +
-    (onPhone() ? '' : `<h4>Split view</h4>${[['off', 'Off'], ['v', 'Model above the view'], ['h', 'Model beside the view']].map(([k, l]) =>
+    `<h4>Split view</h4>${[['off', 'Off'], ['v', 'Model above the view'], ['h', 'Model beside the view']].map(([k, l]) =>
       `<label class="chk"><input type="radio" name="split" data-split="${k}" ${k === sp ? 'checked' : ''}> ${l}</label>`).join('')}
-      <p class="hint" style="margin:4px 0 0;max-width:250px;white-space:normal">With N, V, M, δ, IL or Check chosen, the Model view stays in view beside it, at the same zoom.</p>`);
+      <p class="hint" style="margin:4px 0 0;max-width:250px;white-space:normal">With ${designShown() ? 'N, V, M, δ, IL or Check' : 'N, V, M, δ or IL'} chosen, the Model view stays in view beside it, at the same zoom.</p>`;
 }
 // ▾ next to δ (deflection): which values are written on the deformed shape (kept with the Display options)
 function setDefMenu(open) {
