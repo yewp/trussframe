@@ -214,6 +214,7 @@ main { display: grid; grid-template-columns: auto 1fr 380px; min-height: 0; }
 .canvas-wrap.split .probe, .canvas-wrap.split .banner { top: calc(50% + 12px); }
 .canvas-wrap.split.side .probe, .canvas-wrap.split.side .banner { top: calc(12px + var(--tools-h, 0px) + var(--ob-h, 0px)); left: calc(50% + 12px); }
 .canvas-wrap.split.side .probe { max-width: calc(50% - 24px); }
+#custom-menu .split-link { margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--line); } /* (Link the halves: a tick, not a fourth layout) */
 .pane-tag { position: absolute; left: 12px; bottom: calc(50% + 8px); font-size: 11px; color: var(--muted); pointer-events: none; }
 .canvas-wrap.split.side .pane-tag { bottom: 10px; }
 .readout {
@@ -8264,7 +8265,7 @@ for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 
   wrap.addEventListener(type, e => {
     if (e.pointerType === 'touch' && !e.isPrimary && typeof touchPts !== 'undefined' && touchPts.size) return; // (a finger after the first)
     const t = e.target, p = t === VIEW_MODEL || VIEW_MODEL.contains(t) ? VIEW_MODEL : t === VIEW || VIEW.contains(t) ? VIEW : null;
-    if (p && p !== svg) { svg = p; if (typeof renderPrompt === 'function') renderPrompt(); } // (the footer's prompt is the pane's)
+    if (p && p !== svg) { svg = p; usePane(p); if (typeof renderPrompt === 'function') renderPrompt(); } // (its camera, when the halves are apart, and its loads; the footer's prompt is the pane's)
   }, true);
 }
 function toScreen(x, y) { const { w, h } = viewSize(); return [w / 2 + (x - st.cam.x) * st.cam.z, h / 2 - (y - st.cam.y) * st.cam.z]; }
@@ -8450,16 +8451,32 @@ function toolsOver() {
   }
   return h;
 }
+// The structure fitted into the drawing. In a split view whose halves are not linked, into each half (each has its
+// own camera: app-draw.js); linked, both are fitted alike (the halves are the same size).
 function fitCam() {
-  const { w, h } = viewSize();
-  if (!st.model.nodes.length) { st.cam = { x: 5, y: 2, z: 50 }; return; }
-  const bar = document.getElementById('optbar'), top = toolsOver() ? toolsOver() + (bar && !bar.hidden ? bar.offsetHeight : 0) : 0; // (the strip under the phone's floating tools, and their settings bar, is left free)
-  const b = modelBounds();
-  // 80 px of margin each side, less in a small view: fixed, it took all of a view under 160 px (a hidden pane, a narrow
-  // window), and the zoom came out negative (the drawing blank)
-  const aw = Math.max(1, w), ah = Math.max(1, h - top), mx = Math.min(160, 0.6 * aw), my = Math.min(160, 0.6 * ah); // (as before from 267 px)
-  const z = Math.min((aw - mx) / b.spanX, (ah - my) / b.spanY, 400);
-  st.cam = { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 + top / 2 / z, z };
+  if (st.fixedSize || (svg !== VIEW && svg !== VIEW_MODEL)) { st.cam = camFit(svg); return; } // (a report's figure)
+  if (splitApart()) { camAway = camFit(camHere === VIEW ? VIEW_MODEL : VIEW); st.cam = camFit(camHere); return; }
+  camHere = VIEW; camAway = null;
+  st.cam = camFit(splitWas !== 'off' ? VIEW_MODEL : VIEW); // (linked: the Model half, the one a phone's tools float over)
+}
+// the camera that fits the structure into pane p
+function camFit(p) {
+  const s = svg; svg = p;
+  try {
+    const { w, h } = viewSize();
+    if (!st.model.nodes.length) return { x: 5, y: 2, z: 50 };
+    // the strip under the phone's floating tools, and their settings bar, is left free where it covers the pane (in a
+    // split view above and below, it covers only the Model half, at the top)
+    const bar = document.getElementById('optbar'), over = toolsOver() ? toolsOver() + (bar && !bar.hidden ? bar.offsetHeight : 0) : 0;
+    const inWrap = (p === VIEW || p === VIEW_MODEL) && splitWas !== 'off' ? p.getBoundingClientRect().top - wrap.getBoundingClientRect().top : 0;
+    const top = Math.max(0, over - inWrap);
+    const b = modelBounds();
+    // 80 px of margin each side, less in a small view: fixed, it took all of a view under 160 px (a hidden pane, a narrow
+    // window), and the zoom came out negative (the drawing blank)
+    const aw = Math.max(1, w), ah = Math.max(1, h - top), mx = Math.min(160, 0.6 * aw), my = Math.min(160, 0.6 * ah); // (as before from 267 px)
+    const z = Math.min((aw - mx) / b.spanX, (ah - my) / b.spanY, 400);
+    return { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 + top / 2 / z, z };
+  } finally { svg = s; }
 }
 function fitView() { fitCam(); render(); }
 
@@ -10230,6 +10247,28 @@ function panSettle() { if (drawn.shifted) render(); }
 const SPLIT_KEY = 'frame-studio-split';
 function splitMode() { try { const v = localStorage.getItem(SPLIT_KEY); return v === 'v' || v === 'h' ? v : 'off'; } catch (e) { return 'off'; } }
 const splitShown = () => st.view !== 'model' && st.view !== 'custom' && splitMode() !== 'off';
+// Link the halves (a tick under Split view, off at first): linked, the two halves share one camera, so a zoom or a pan
+// in either moves both and they stay lined up; apart, each half has its own. Apart, st.cam is always the camera of
+// the half in svg (camHere: the one an event is in, or being drawn), and the other half's waits in camAway; paneCam
+// swaps them as svg moves from one half to the other.
+const SPLIT_LINK_KEY = 'frame-studio-split-link';
+const splitLinked = () => { try { return localStorage.getItem(SPLIT_LINK_KEY) === '1'; } catch (e) { return false; } };
+const splitApart = () => splitWas !== 'off' && !splitLinked();
+let camHere = VIEW, camAway = null;
+function paneCam(p) {
+  if (p !== VIEW && p !== VIEW_MODEL) return; // (a report's figure: its own camera is set for it)
+  if (!splitApart()) { if (camHere === VIEW_MODEL && camAway) st.cam = camAway; camHere = VIEW; camAway = null; return; } // (linked again: both take the view half's)
+  if (p === camHere) return;
+  const t = st.cam; st.cam = camAway || { ...t }; camAway = t; camHere = p; // (the first time apart, the other half starts where this one is)
+}
+const camOfPane = p => (splitApart() && p !== camHere && camAway ? camAway : st.cam); // (a half's camera, whichever half svg is)
+// Each half also keeps where it drew its loads (st.loadHits, in its own screen coordinates), so a press is tested
+// against the loads of the half it is in: M's half draws none, and a press there once caught the Model half's arrows.
+const loadHitsOf = new Map();
+function usePane(p) { // svg has just become pane p: its camera and its loads
+  paneCam(p);
+  if (p === VIEW || p === VIEW_MODEL) st.loadHits = loadHitsOf.get(p) || [];
+}
 // the panes laid out as splitShown() says, at the start of every redraw; when they change, the structure is fitted
 // to the pane again (each half then shows all of it)
 let splitWas = 'off';
@@ -10241,7 +10280,7 @@ function splitSync() {
     VIEW_MODEL.toggleAttribute('hidden', mode === 'off'); $('#pane-tag').hidden = mode === 'off'; // (an svg has no .hidden of its own)
     for (const b of [$('#view-seg [data-view="model"]'), $('#btn-custom-opts')]) b.classList.toggle('also', mode !== 'off');
     forgetViewSize();
-    if (st.model && st.model.nodes.length) { const s = svg; svg = VIEW; fitCam(); svg = s; }
+    if (st.model && st.model.nodes.length) fitCam(); // (each half, when they are apart)
   }
   return mode;
 }
@@ -10258,14 +10297,14 @@ function render(cursorOnly = false) {
   const layout = splitSync(), was = svg;
   eventPane = layout === 'off' ? VIEW : was;
   try {
-    svg = VIEW;
+    svg = VIEW; usePane(VIEW);
     const full = drawPane(cursorOnly);
     if (layout !== 'off') {
       const v = st.view, d = drawn, ds = st.diagScales, d1 = st.diagScale;
-      svg = VIEW_MODEL; st.view = 'model'; drawn = drawnModelPane; modelPaneDrawing = true;
+      svg = VIEW_MODEL; usePane(VIEW_MODEL); st.view = 'model'; drawn = drawnModelPane; modelPaneDrawing = true;
       try { drawPane(cursorOnly && !full); } finally { st.view = v; drawn = d; modelPaneDrawing = false; st.diagScales = ds; st.diagScale = d1; }
     }
-  } finally { svg = layout === 'off' ? VIEW : was; }
+  } finally { svg = layout === 'off' ? VIEW : was; usePane(svg); }
 }
 function drawPane(cursorOnly = false) {
   if (panTimer) { clearTimeout(panTimer); panTimer = 0; }
@@ -10486,6 +10525,7 @@ function drawPane(cursorOnly = false) {
     if (showNodeIds && !nodeLabelsOff()) g.appendChild(el('text', { x: sx - 7, y: sy - 7, 'text-anchor': 'end', class: 'lbl-id' }, String(n.id)));
   }
   }
+  if (full && !st.fixedSize && (svg === VIEW || svg === VIEW_MODEL)) loadHitsOf.set(svg, st.loadHits); // (this half's, in its own screen coordinates)
   vdomOn = false; viewCull = null;
   if (full && onScreen && !modelPaneDrawing) paintModelCanvas(canvasOn ? modelRoot : null, w, h, C);
   if (st.fixedSize) return full; // off-screen figure: no cursor, banner or legend
@@ -10499,6 +10539,22 @@ function drawPane(cursorOnly = false) {
     g = el('g', {}); host.appendChild(g);
     Object.assign(drawn, { cam: onScreen ? { ...st.cam } : drawn.cam, key: onScreen ? modelLayerKey(w, h, C) : null, cursor: onScreen ? g : null, model: st.model, results: st.results, infl: st.infl, inflPath: st.inflPath });
   } else { g = drawn.cursor; g.replaceChildren(); }
+
+  if (!modelPaneDrawing) { // the banner and the legend are the drawing's
+    const banner = $('#banner');
+    banner.hidden = !(st.error || st.solving) || view === 'model';
+    banner.textContent = st.error ? 'Cannot analyze: ' + st.error : st.solving ? 'Analyzing…' : '';
+    banner.classList.toggle('busy', !st.error && !!st.solving);
+    // self-weight isn't drawn as arrows on every member: the legend says when the case shown includes it
+    $('#legend').textContent = [legendText(), activeHasSW() ? 'includes self-weight' : ''].filter(Boolean).join(' · ');
+    // a message still showing keeps above the touch buttons and the legend as they come and go (placeToast)
+    const toast = document.querySelector('.toast');
+    if (toast) placeToast(toast);
+  }
+  drawElHover(g, C); // a row hovered in the Elements tab, lit on the drawing (in both halves of a split view)
+  // Split view, the halves not linked: what follows the mouse (previews, labels, snaps, the box) is drawn only in the
+  // half the mouse is in. It is placed by the mouse's position in that half, which the other half's camera does not share.
+  if (splitApart() && svg !== eventPane) return full;
 
   drawTouchAim(g, C); // a finger aiming: its cross-hair and coordinates (app-touch.js)
   drawInflHover(g, C); // Influence view: where a click would put the line's section or support mark
@@ -10673,7 +10729,6 @@ function drawPane(cursorOnly = false) {
   }
   if (st.paste && st.mouse && !st.print) drawPasteGhost(g, C);
   if (st.xcmd) drawXcmd(g, C);
-  drawElHover(g, C);
   // node tool over a support: it is marked red, and a click makes the node plain (free) again
   if (st.tool === 'node' && !st.typed && st.mouse && !st.drag) {
     const n = nodeToolSupport(...st.mouse);
@@ -10755,18 +10810,6 @@ function drawPane(cursorOnly = false) {
       liveLabel(g, cx, cy, [`load point · ${fLen(lp.p.pos)} from node ${memberById(lp.p.member).i}`], C);
     } else g.appendChild(el('circle', { cx, cy, r: 6, fill: 'none', stroke: C.accent, 'stroke-width': 1.5 }));
   }
-
-  if (modelPaneDrawing) return full; // (the banner and the legend are the drawing's)
-  // banner + legend
-  const banner = $('#banner');
-  banner.hidden = !(st.error || st.solving) || view === 'model';
-  banner.textContent = st.error ? 'Cannot analyze: ' + st.error : st.solving ? 'Analyzing…' : '';
-  banner.classList.toggle('busy', !st.error && !!st.solving);
-  // self-weight isn't drawn as arrows on every member: the legend says when the case shown includes it
-  $('#legend').textContent = [legendText(), activeHasSW() ? 'includes self-weight' : ''].filter(Boolean).join(' · ');
-  // a message still showing keeps above the touch buttons and the legend as they come and go (placeToast)
-  const toast = document.querySelector('.toast');
-  if (toast) placeToast(toast);
   return full;
 }
 
@@ -11407,7 +11450,8 @@ function renderCustomMenu() {
     `<label class="chk"><input type="checkbox" data-layer="${k}" ${ly[k] ? 'checked' : ''}> ${l}</label>`).join('')}` +
     `<h4>Split view</h4>${[['off', 'Off'], ['v', 'Model above the view'], ['h', 'Model beside the view']].map(([k, l]) =>
       `<label class="chk"><input type="radio" name="split" data-split="${k}" ${k === sp ? 'checked' : ''}> ${l}</label>`).join('')}
-      <p class="hint" style="margin:4px 0 0;max-width:250px;white-space:normal">With ${designShown() ? 'N, V, M, δ, IL or Check' : 'N, V, M, δ or IL'} chosen, the Model view stays in view beside it, at the same zoom.</p>`;
+      <label class="chk split-link"><input type="checkbox" data-split-link ${splitLinked() ? 'checked' : ''}> Link the halves</label>
+      <p class="hint" style="margin:4px 0 0;max-width:250px;white-space:normal">With ${designShown() ? 'N, V, M, δ, IL or Check' : 'N, V, M, δ or IL'} chosen, the Model view stays in view beside it. Each half zooms and pans on its own; linked, they move together.</p>`;
 }
 // ▾ next to δ (deflection): which values are written on the deformed shape (kept with the Display options)
 function setDefMenu(open) {
@@ -17638,7 +17682,7 @@ function download(name, text, type = 'text/plain') {
 }
 $('#btn-new').addEventListener('click', () => {
   commit(() => { st.model = emptyModel(); clearSel(); });
-  st.activeCase = st.model.cases[0].id; st.cam = { x: 5, y: 2, z: 50 }; st.gridOrigin = [0, 0]; st.gridAngle = 0; renderGridOrigin(); render();
+  st.activeCase = st.model.cases[0].id; fitCam(); st.gridOrigin = [0, 0]; // (an empty model: x 5, y 2 at 50 px a unit, in each half of a split view) st.gridAngle = 0; renderGridOrigin(); render();
   flash('New model. Draw with Frame bar (B) or Truss bar (T).');
 });
 $('#btn-save').addEventListener('click', () => download((st.model.title || 'trussframe-project').replace(/[^\w-]+/g, '_') + (viewerSave ? '.json' : '.fsj'), JSON.stringify({ app: 'TrussFrame', version: 1, model: st.model }, null, 1)));
@@ -20326,6 +20370,10 @@ function applySplit(sp) {
 $('#custom-menu').addEventListener('click', e => { const sp = e.target.dataset && e.target.dataset.split; if (sp && sp === splitMode()) applySplit(sp); });
 $('#custom-menu').addEventListener('change', e => {
   if (e.target.dataset.split) { applySplit(e.target.dataset.split); return; }
+  if ('splitLink' in e.target.dataset) { // Link the halves: ticked, the Model half takes the view half's zoom and place
+    try { localStorage.setItem(SPLIT_LINK_KEY, e.target.checked ? '1' : '0'); } catch (err) { /* storage unavailable */ }
+    render(); return;
+  }
   const k = e.target.dataset.layer; if (!k) return;
   const ly = customLayers(); ly[k] = e.target.checked;
   try { localStorage.setItem(LAYER_KEY, JSON.stringify(ly)); } catch (err) { /* storage unavailable */ }
