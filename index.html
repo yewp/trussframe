@@ -435,7 +435,6 @@ textarea.ftl { width: 100%; height: 160px; font-family: var(--font-data); font-s
 @media (pointer: coarse) { .disp-group .chk { min-height: 36px; } }
 @media (max-width: 560px) { #display-body { grid-template-columns: minmax(0, 1fr); padding: 10px 12px; } }
 .menu-sep { border: 0; border-top: 1px solid var(--line); margin: 4px 0; width: 100%; }
-#beam-print-menu { min-width: 280px; overflow-x: hidden; max-height: min(70vh, 520px); }
 
 /* step-by-step dialog */
 .overlay { position: fixed; inset: 0; z-index: 30; background: rgb(0 0 0 / .35); display: grid; place-items: center; padding: 16px; }
@@ -448,6 +447,13 @@ textarea.ftl { width: 100%; height: 160px; font-family: var(--font-data); font-s
 .dialog.combo-dialog { width: min(820px, 100%); height: auto; max-height: 100%; grid-template-rows: auto minmax(0, 1fr) auto; }
 #combo-body { padding: 12px 20px 16px; display: flex; flex-direction: column; gap: 12px; }
 .combo-cases { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; max-width: 520px; }
+/* a phone's folded explanation in the ASCE 7 window: a line to tap, finger-sized */
+.cg-more { margin-top: -6px; }
+.cg-more > summary { cursor: pointer; color: var(--accent); font-size: 12.5px; min-height: 32px; display: flex; align-items: center; gap: 6px; }
+.cg-more > summary::-webkit-details-marker { display: none; }
+.cg-more > summary::before { content: '▸'; font-size: 11px; }
+.cg-more[open] > summary::before { content: '▾'; }
+.cg-more > p { margin-top: 2px !important; }
 /* the combinations about to be made: one per line, numbered, or a table of factors; a long list scrolls in its box */
 .combo-scroll { border: 1px solid var(--line); border-radius: 6px; overflow: auto; flex-shrink: 0; } /* (the dialog scrolls, the box keeps its size) */
 .combo-scroll.capped { max-height: 300px; }
@@ -567,139 +573,9 @@ textarea.ftl { width: 100%; height: 160px; font-family: var(--font-data); font-s
 @media (max-width: 640px) { .jt-card { grid-template-columns: 1fr; } }
 .eq > .op { font-family: var(--font-data); font-size: 15px; color: var(--muted); }
 .mxwrap { overflow-x: auto; max-width: 100%; }
-/* beam solver: a beam-calculator page */
-.dialog-body.beam { padding: 0 20px 48px; background: var(--panel); }
-.beam .bs-sec { margin: 0 auto; max-width: 1180px; }
-.beam .bs-sec > h3 { margin: 26px 0 10px; font-size: 11.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 10px; }
-.beam .bs-sec > h3::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-.bs-top { padding-top: 16px; }
-.bs-data { display: grid; grid-template-columns: max-content 1fr; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-.bs-dk, .bs-dv { padding: 7px 14px; border-bottom: 1px solid var(--line); line-height: 1.45; }
-.bs-dk { color: var(--muted); background: color-mix(in srgb, var(--line) 22%, transparent); font-size: 12px; border-right: 1px solid var(--line); }
-.bs-dv { font-variant-numeric: tabular-nums; }
-.bs-data > :nth-last-child(-n+2) { border-bottom: 0; }
-.bs-dim2 { color: var(--muted); font-size: 12px; margin-left: 6px; }
-.bs-note { color: var(--muted); font-size: 12px; margin-top: 2px; }
-.bs-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: 10px; }
-.bs-card { border: 1px solid var(--line); border-top: 3px solid var(--muted); border-radius: 8px; padding: 10px 14px 11px; background: var(--sheet); }
-.bs-card.c-pos { border-top-color: var(--tension); } .bs-card.c-neg { border-top-color: var(--compression); } /* by its value's sign; the others gray */
-.bs-k { color: var(--muted); font-size: 11.5px; letter-spacing: .02em; }
-.bs-v { font-size: 21px; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
-.bs-v small { font-size: 12px; font-weight: 500; color: var(--muted); margin-left: 2px; }
-.bs-w { color: var(--muted); font-size: 11.5px; margin-top: 3px; }
-.bs-svg { display: block; max-width: 100%; height: auto; background: var(--sheet); touch-action: none; }
-.bs-sketch { border: 1px solid var(--line); border-radius: 8px; }
-.bs-svg text { font-family: var(--font-ui); font-size: 12px; fill: var(--ink); font-variant-numeric: tabular-nums; }
-.bs-svg .bs-ax { fill: var(--muted); font-size: 11px; }
-.bs-svg .bs-ll { fill: var(--load); font-size: 12px; font-weight: 600; paint-order: stroke; stroke: var(--sheet); stroke-width: 4px; stroke-linejoin: round; }
-.bs-svg .bs-lv { font-size: 11.5px; font-weight: 500; paint-order: stroke; stroke: var(--sheet); stroke-width: 4px; stroke-linejoin: round; }
-.bs-svg .bs-lv.ext { font-weight: 700; }
-.bs-svg .bs-dt { fill: var(--ink); font-size: 11.5px; paint-order: stroke; stroke: var(--sheet); stroke-width: 4px; }
-.bs-svg .bs-bt { font-size: 10.5px; font-weight: 600; fill: var(--ink); }
-.bs-beam { fill: var(--ink); }
-.bs-hinge { fill: var(--sheet); stroke: var(--ink); stroke-width: 1.8; }
-.bs-sup { stroke: var(--support); stroke-width: 1.6; }
-.bs-supf { fill: var(--sheet); stroke: var(--support); stroke-width: 1.6; }
-.bs-hatch { stroke: var(--support); stroke-width: 1; opacity: .8; }
-.bs-col { stroke: var(--muted); stroke-width: 6; stroke-linecap: butt; opacity: .45; }
-.bs-badge { fill: var(--sheet); stroke: var(--muted); stroke-width: 1.2; }
-.bs-badge.added { stroke-dasharray: 3 2; }
-.bs-dim { stroke: var(--muted); stroke-width: 1; }
-.bs-axl { stroke: var(--ink); stroke-width: 1.4; }
-.bs-axk { stroke: var(--ink); stroke-width: 1.2; }
-.bs-axk.n { stroke-width: 1.8; }
-.bs-axk.e { stroke: var(--support); }
-.bs-svg .bs-axn { font-size: 11.5px; fill: var(--ink); paint-order: stroke; stroke: var(--sheet); stroke-width: 4px; }
-.bs-svg .bs-axn.e { fill: var(--support); font-weight: 600; }
-.bs-svg .bs-axt { font-size: 11.5px; fill: var(--muted); font-style: italic; }
-.bs-dimt { stroke: var(--ink); stroke-width: 1.4; }
-.bs-gl { stroke: var(--grid); stroke-width: 1; }
-.bs-nl { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 3; }
-.bs-zero { stroke: var(--ink); stroke-width: 1.2; }
-.bs-fp { fill: var(--tension); fill-opacity: .16; } .bs-fn { fill: var(--compression); fill-opacity: .16; }
-.bs-sp, .bs-sn { fill: none; stroke-width: 2; stroke-linejoin: round; } .bs-sp { stroke: var(--tension); } .bs-sn { stroke: var(--compression); }
-.bs-dp { fill: var(--tension); } .bs-dn { fill: var(--compression); }
-.bs-cur { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 3 2; opacity: .6; pointer-events: none; }
-.bs-cdot { fill: var(--sheet); stroke: var(--ink); stroke-width: 2; pointer-events: none; }
-.bs-chart { border: 1px solid var(--line); border-radius: 8px; background: var(--sheet); margin-bottom: 12px; overflow: hidden; }
-.bs-ch { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 10px 14px 0; }
-.bs-ct { font-weight: 600; font-size: 13.5px; }
-.bs-ct i { font-family: Georgia, "Times New Roman", serif; font-size: 14.5px; }
-.bs-cu { color: var(--muted); font-weight: 400; font-size: 12px; }
-.bs-cn { color: var(--muted); font-size: 11.5px; flex: 1; }
-.bs-cx { display: flex; gap: 6px; flex-wrap: wrap; }
-.bs-cx span { font-size: 11.5px; padding: 2px 8px; border-radius: 10px; font-variant-numeric: tabular-nums; font-weight: 500; }
-.bs-pos { color: var(--tension); background: color-mix(in srgb, var(--tension) 12%, transparent); }
-.bs-neg { color: var(--compression); background: color-mix(in srgb, var(--compression) 12%, transparent); }
-.bs-plot { position: relative; }
-.bs-tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--panel); border-radius: 5px; padding: 4px 8px; font-size: 11.5px; line-height: 1.35; white-space: nowrap; display: grid; font-variant-numeric: tabular-nums; box-shadow: 0 2px 8px rgb(0 0 0 / .2); }
-.bs-tip[hidden] { display: none; }
-.bs-tip span { opacity: .75; }
-.bs-table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 12.5px; }
-.bs-table th { text-align: right; font-weight: 600; font-size: 11.5px; color: var(--muted); padding: 7px 12px; border-bottom: 1.5px solid var(--ink); white-space: nowrap; }
-.bs-table td { text-align: right; padding: 6px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-.bs-table .l { text-align: left; }
-.bs-table tbody tr:hover td { background: var(--accent-soft); }
-.bs-table tr.hl td { background: color-mix(in srgb, var(--line) 25%, transparent); }
-.bs-table tfoot td { border-top: 1.5px solid var(--ink); border-bottom: 0; font-weight: 600; }
-.bs-table tr.sub td { color: var(--muted); }
-.bs-table tr.tot td { font-weight: 600; }
-.bs-chip { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border: 1.2px solid var(--muted); border-radius: 10px; font-size: 11px; font-weight: 600; }
-.bs-chip.sm { min-width: 16px; height: 16px; font-size: 10px; margin-left: 4px; }
-.bs-foot { color: var(--muted); font-size: 11.5px; margin: 6px 0 0; }
-.bs-chk-in { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; margin: 0 0 8px; font-size: 13px; }
-.bs-chk-in label { display: flex; align-items: center; gap: 6px; }
-.bs-in { width: 80px; padding: 3px 6px; font: inherit; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--ink); }
-.bs-checks td .bs-dim2 { margin-left: 0; display: block; }
-.bs-print .bs-in { border: none; padding: 0; width: auto; max-width: 70px; background: none; }
-.beam details { border: 1px solid var(--line); border-radius: 8px; padding: 0 14px; margin-top: 22px; background: var(--sheet); }
-.beam summary { cursor: pointer; font-weight: 600; padding: 11px 0; }
-.beam details[open] { padding-bottom: 12px; }
-.bs-err { color: var(--danger); margin: 24px 0; line-height: 1.5; max-width: 90ch; }
-/* beam solver: hand calculations, set like a worked calculation sheet */
-.hc { max-width: 1180px; margin: 0 auto; padding: 6px 0 20px; --math: "Cambria Math", Cambria, "STIX Two Math", "Latin Modern Math", Georgia, serif; }
-.hc-sec { margin-top: 26px; }
-.hc-sec > h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 15px; font-weight: 600; }
-.hc-sec > h3::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-.hc-n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--panel); font-size: 12.5px; font-weight: 700; }
-.hc h4 { margin: 18px 0 6px; font-size: 13px; font-weight: 600; }
-.hc-p { line-height: 1.6; max-width: 92ch; margin: 6px 0 10px; color: var(--ink); }
-.hc-p i, .hc-m i, .hc-t i, .hc-note i { font-family: var(--math); font-size: 1.08em; }
-.hc-m { font-family: var(--math); font-size: 15px; font-variant-numeric: lining-nums tabular-nums; white-space: normal; }
-.hc-m sub, .hc-m sup, .hc-t sub, .hc-t sup { font-size: .72em; }
-.hc-op { font-style: normal; }
-.hc-card { border: 1px solid var(--line); border-radius: 8px; background: var(--sheet); padding: 12px 16px; margin: 10px 0; }
-.hc-ch { font-weight: 600; margin-bottom: 6px; }
-.hc-ch > span { margin-left: 8px; }
-.hc-ch.hc-m { font-weight: 600; }
-.hc-ch .hc-m { font-weight: 400; }
-.hc-unit { color: var(--muted); font-size: 12px; font-weight: 400; }
-.hc-seg .hc-fbd { margin: 4px 0 10px; }
-.hc-segl { min-width: 0; }
-.hc-eqrow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 4px 0; }
-.hc-head { color: var(--muted); min-width: 92px; }
-.hc-eq { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin: 3px 0; padding: 2px 0; }
-.hc-note { color: var(--muted); font-size: 12px; }
-.hc-res { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin: 2px 0 8px; padding: 4px 10px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 4px 4px 0; width: fit-content; max-width: 100%; }
-.hc-res b { font-weight: 700; }
-.hc-vals { color: var(--muted); font-size: 12px; margin-top: 4px; font-variant-numeric: tabular-nums; }
-.hc-vals i { font-family: var(--math); }
-.hc-zero { color: var(--ink); }
+/* a note set apart in the step-by-step solution (the method of joints stuck) */
 .hc-callout { border: 1px solid var(--line); border-left: 4px solid var(--support); border-radius: 6px; padding: 10px 14px; margin: 12px 0; background: var(--sheet); }
 .hc-callout.warn { border-left-color: var(--load); }
-.hc-callout .hc-res { background: transparent; border-left: 0; padding: 2px 0; margin: 2px 0; }
-.hc-ok { color: var(--support); font-size: 12.5px; margin-top: 6px; font-weight: 500; }
-.hc-list { margin: 4px 0 12px; padding-left: 20px; line-height: 1.8; }
-.hc-t td.hc-m { font-size: 14px; }
-.hc-int td.l.hc-m { white-space: normal; min-width: 180px; }
-.hc-fbd { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; width: 100%; height: auto; }
-.hc-fbd text { font-family: var(--font-ui); font-size: 12px; fill: var(--ink); font-variant-numeric: tabular-nums; }
-.hc-fbd .hc-fv { font-size: 12px; font-weight: 600; paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; }
-.hc-fbd .bs-axn { font-size: 11.5px; paint-order: stroke; stroke: var(--panel); stroke-width: 4px; }
-.hc-fbd .bs-axt { font-size: 11.5px; fill: var(--muted); font-style: italic; }
-.hc-fbd .hc-fl { font-family: var(--math); font-style: italic; font-size: 12.5px; paint-order: stroke; stroke: var(--panel); stroke-width: 3px; }
-.hc-fbd .hc-dim { fill: var(--muted); font-size: 11px; }
-@media (max-width: 760px) { .hc-seg { grid-template-columns: 1fr; } }
 table.mx { border-collapse: collapse; font-family: var(--font-data); font-size: 11.5px; font-variant-numeric: tabular-nums; }
 table.mx th { color: var(--muted); font-weight: 500; padding: 1px 6px; text-align: right; white-space: nowrap; font-size: 10.5px; }
 table.mx td { padding: 1px 6px; text-align: right; white-space: nowrap; }
@@ -736,23 +612,6 @@ table.mx caption { caption-side: top; text-align: left; font-family: var(--font-
 #report .rep-svg { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); }
 #report .figs { display: grid; grid-template-columns: 1fr 1fr; gap: 6pt 10pt; }
 #report .case { break-before: page; }
-/* printed beam report */
-#report .bs-print { font-size: 10pt; }
-#report .bp-head { display: flex; justify-content: space-between; gap: 16pt; align-items: flex-end; border-bottom: 2px solid var(--ink); padding-bottom: 6pt; margin-bottom: 4pt; }
-#report .bp-right { text-align: right; font-size: 9pt; line-height: 1.45; }
-#report .bp-h2 { font-size: 14pt; margin: 0 0 4pt; border: 0; }
-#report .bp-break { break-before: page; }
-#report .bs-print table { font-family: var(--font-ui); }
-#report .bs-print th, #report .bs-print td { padding: 3pt 6pt; }
-#report .bs-print .bs-card, #report .bs-print .bs-chart, #report .bs-print .hc-card, #report .bs-print .bs-sketch, #report .bs-print .hc-callout, #report .bs-print .bs-data { break-inside: avoid; }
-#report .bs-print .bs-sec > h3, #report .bs-print .hc-sec > h3 { break-after: avoid; }
-#report .bs-print .bs-svg, #report .bs-print .hc-fbd { width: 100%; height: auto; }
-#report .bs-print .bs-cur, #report .bs-print .bs-cdot, #report .bs-print .bs-tip { display: none; }
-#report .bs-print .bs-cards { grid-template-columns: repeat(3, 1fr); }
-#report .bs-print details { border: 0; padding: 0; background: none; }
-#report .bs-print summary { list-style: none; font-size: 11pt; padding: 0 0 4pt; }
-#report .bs-print summary::-webkit-details-marker { display: none; }
-#report .bs-print .bs-table tbody tr:hover td { background: none; }
 /* report preview (Report): the report on its paper, as it prints (the print's 14 mm margins), on a desk; the title
    and model, and each case, combination and envelope, start a sheet of their own, as they start a new page */
 @media screen {
@@ -984,7 +843,6 @@ html, body { margin: 0; }
     </div>
     <div class="group xtra">
       <button class="btn" id="btn-steps" title="Show the solution step by step: the stiffness method, or the method of joints for a truss">Step-by-step</button>
-      <button class="btn" id="btn-beam" title="Beam solver: select a member, or members in one straight line, to see its reactions, shear, moment and deflection like a beam calculator">Beam</button>
       <div class="split">
         <button class="btn" id="btn-report" title="See the report as it prints, then print it or save a PDF">Report</button><button class="btn" id="btn-report-opts" title="Choose what goes in the report" aria-label="Report contents" aria-haspopup="true" aria-expanded="false">▾</button>
         <div class="menu" id="report-menu" hidden></div>
@@ -1116,24 +974,6 @@ html, body { margin: 0; }
       <button class="btn" id="steps-close">Close</button>
     </div>
     <div class="dialog-body steps" id="steps-body"></div>
-  </div>
-</div>
-
-<div class="overlay" id="beam" hidden>
-  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="beam-title">
-    <div class="dialog-head">
-      <h2 id="beam-title">Beam solver</h2>
-      <div class="seg" id="beam-view" role="group" aria-label="Show"><button data-v="results" class="on">Results</button><button data-v="hand">Hand calculations</button></div>
-      <span class="hint" id="beam-title-note"></span>
-      <label class="inline" for="beam-case">Load case <select id="beam-case"></select></label>
-      <label class="inline" for="beam-mode" title="How the beam is held: cut out of the frame on its own supports, with a support added where other members join, or as part of the whole frame">Supports <select id="beam-mode"></select></label>
-      <div class="split">
-        <button class="btn" id="beam-print" title="Print this beam's report, or choose Save as PDF in the print dialog">Print / PDF</button><button class="btn" id="beam-print-opts" title="Choose what goes in the printed report" aria-label="Report contents" aria-haspopup="true" aria-expanded="false">▾</button>
-        <div class="menu right" id="beam-print-menu" hidden></div>
-      </div>
-      <button class="btn" id="beam-close">Close</button>
-    </div>
-    <div class="dialog-body beam" id="beam-body"></div>
   </div>
 </div>
 
@@ -7348,19 +7188,22 @@ const UNIT_ROWS = [
 // Ftool's number formats: fixed decimals (x … x.xxxxxx) or powers of ten (x e±xx … x.xxxxxx e±xx)
 const UNIT_FORMATS = [['f0', 'x'], ['f1', 'x.x'], ['f2', 'x.xx'], ['f3', 'x.xxx'], ['f4', 'x.xxxx'], ['f5', 'x.xxxxx'], ['f6', 'x.xxxxxx'],
   ['e0', 'x e±xx'], ['e1', 'x.x e±xx'], ['e2', 'x.xx e±xx'], ['e3', 'x.xxx e±xx'], ['e4', 'x.xxxx e±xx'], ['e5', 'x.xxxxx e±xx'], ['e6', 'x.xxxxxx e±xx']];
-// Ftool's presets: units and formats
+// Ftool's presets: units and formats, but for displacements in plain decimals (0.505 in, 12.84 mm, 0.01284 m), not
+// Ftool's x.xxx e±xx: written on the deformed shape, 5.053e-01 in was hard to read (2026-12-30)
 const UNIT_PRESETS = {
   SI: { sys: 'SI',
     u: { len: 'm', disp: 'mm', rot: 'rad', dim: 'mm', area: 'mm²', inertia: 'mm⁴', force: 'kN', moment: 'kNm', dist: 'kN/m', temp: '°C', stress: 'MPa', weight: 'kN/m³', alpha: '1/°C', springL: 'kN/m', springR: 'kNm/rad' },
-    f: { len: 'f2', disp: 'e3', rot: 'e3', dim: 'f0', area: 'e4', inertia: 'e4', force: 'f1', moment: 'f1', dist: 'f2', temp: 'f0', stress: 'f0', weight: 'f1', alpha: 'f6', springL: 'e3', springR: 'e3', inflF: 'f4', inflM: 'f4' } },
+    f: { len: 'f2', disp: 'f2', rot: 'e3', dim: 'f0', area: 'e4', inertia: 'e4', force: 'f1', moment: 'f1', dist: 'f2', temp: 'f0', stress: 'f0', weight: 'f1', alpha: 'f6', springL: 'e3', springR: 'e3', inflF: 'f4', inflM: 'f4' } },
   kNm: { sys: 'SI',
     u: { len: 'm', disp: 'm', rot: 'rad', dim: 'm', area: 'm²', inertia: 'm⁴', force: 'kN', moment: 'kNm', dist: 'kN/m', temp: '°C', stress: 'kN/m²', weight: 'kN/m³', alpha: '1/°C', springL: 'kN/m', springR: 'kNm/rad' },
-    f: { len: 'f2', disp: 'e3', rot: 'e3', dim: 'f2', area: 'f4', inertia: 'f6', force: 'f1', moment: 'f1', dist: 'f2', temp: 'f0', stress: 'e3', weight: 'f1', alpha: 'f6', springL: 'e3', springR: 'e3', inflF: 'f4', inflM: 'f4' } },
+    f: { len: 'f2', disp: 'f5', rot: 'e3', dim: 'f2', area: 'f4', inertia: 'f6', force: 'f1', moment: 'f1', dist: 'f2', temp: 'f0', stress: 'e3', weight: 'f1', alpha: 'f6', springL: 'e3', springR: 'e3', inflF: 'f4', inflM: 'f4' } },
   US: { sys: 'US',
     u: { len: 'ft', disp: 'in', rot: 'rad', dim: 'in', area: 'in²', inertia: 'in⁴', force: 'kip', moment: 'kip-ft', dist: 'kip/ft', temp: '°F', stress: 'ksi', weight: 'pcf', alpha: '1/°F', springL: 'kip/ft', springR: 'kip-ft/rad' },
-    f: { len: 'f2', disp: 'e3', rot: 'e3', dim: 'f1', area: 'f2', inertia: 'e4', force: 'f1', moment: 'f1', dist: 'f2', temp: 'f0', stress: 'f0', weight: 'f1', alpha: 'e1', springL: 'e3', springR: 'e3', inflF: 'f4', inflM: 'f4' } },
+    f: { len: 'f2', disp: 'f3', rot: 'e3', dim: 'f1', area: 'f2', inertia: 'e4', force: 'f1', moment: 'f1', dist: 'f2', temp: 'f0', stress: 'f0', weight: 'f1', alpha: 'e1', springL: 'e3', springR: 'e3', inflF: 'f4', inflM: 'f4' } },
 };
 const copyCfg = c => ({ sys: c.sys, u: { ...c.u }, f: { ...c.f } });
+const UNIT_CFG_V = 2; // saved with the unit settings: 2 from 2026-12-30 (displacements' default format)
+const DISP_FMT = { mm: 'f2', cm: 'f3', m: 'f5', in: 'f3', ft: 'f4' }; // plain decimals to suit a displacement unit (as the presets)
 const unitList = q => UNIT_CHOICES[(st.unitCfg && st.unitCfg.sys) || 'SI'][q];
 const unitRow = q => { const L = unitList(q), k = st.unitCfg && st.unitCfg.u[q]; return (k && L.find(c => c[0] === k)) || L[0]; };
 // the unit's label as shown with values: its key, with Ftool's names for the elastic units (Pa, MPa, GPa, ksi …)
@@ -7386,6 +7229,8 @@ const fdisp = v => fmtQ('disp', toU('disp', v), x => fmt(x, { mm: 2, cm: 3, in: 
 function loadUnitCfg() {
   try {
     const o = JSON.parse(localStorage.getItem('frame-studio-unitcfg'));
+    // (settings saved before 2026-12-30 carry the old default x.xxx e±xx for displacements: they get the new one, once)
+    if (o && o.f && o.u && !(o.v >= UNIT_CFG_V) && o.f.disp === 'e3') o.f.disp = DISP_FMT[unitAlias(o.u.disp)] || 'f3';
     if (o && (o.sys === 'SI' || o.sys === 'US') && o.u && o.f) { const p = UNIT_PRESETS[o.sys], u = Object.fromEntries(Object.entries(o.u).map(([q, k]) => [q, unitAlias(k)])); return { sys: o.sys, u: { ...p.u, ...u }, f: { ...p.f, ...o.f } }; }
   } catch (e) { /* storage unavailable */ }
   return copyCfg(UNIT_PRESETS[loadUnits()]);
@@ -7903,8 +7748,8 @@ function catalogWeight(c) {
 }
 // An I-section, channel or rectangular box turned 90° (Sections tab): the frame bends it about its weak axis
 const sectionWeak = s => !!s.weak && ['I', 'C', 'box'].includes(s.type);
-// a section's A, I, depth and so on as the analysis takes them, turned 90° included (without it, the beam solver's
-// stresses and the report took a turned I's strong-axis I: a 10x10 I turned showed 8.6 ksi for 24)
+// a section's A, I, depth and so on as the analysis takes them, turned 90° included (without it, the report
+// took a turned I's strong-axis I)
 const sectionPropsOf = s => FrameSolver.sectionProps({ type: s.type, dims: dimsToMetres(s), weak: sectionWeak(s) });
 function factorsFor(active, m = st.model) {
   if (Array.isArray(active)) return active; // [[case, factor], …]: a combination made for the checks (none saved)
@@ -8016,7 +7861,7 @@ const modelAnalysisOpts = (m = st.model, o = {}) => {
   return { shear: !!m.shearDef, axialRigid: !!m.axialRigid, cableSag: !m.cableStraight, caseNames: caseNamesOf(m), ...p };
 };
 // analysis of one load case or combination; throws when the structure cannot be analyzed
-// (m: another model to analyze, such as the beam solver's copy; by default the model itself)
+// (m: another model to analyze; by default the model itself)
 function analyzeFor(active, opts, m = st.model) {
   const loads = {
     node: (c, id) => { const L = m.loads[c]; return L && L.nodes[id]; },
@@ -9876,7 +9721,7 @@ const sideways = () => window.matchMedia(SIDEWAYS).matches;
 const PHONE_Q = '(max-width: 560px), ' + SIDEWAYS;
 const onPhone = () => window.matchMedia(PHONE_Q).matches;
 // Phones leave the design checks out: no Design tab or Check view (style.css hides their buttons), and none of the
-// design-only settings, or the text about the checks, in the other tabs, the dialogs and the beam solver. The model
+// design-only settings, or the text about the checks, in the other tabs and the dialogs. The model
 // keeps its design settings, and a larger screen shows all of it as before.
 const designShown = () => !onPhone();
 // a window that becomes a phone's (turned, or made narrow) leaves the Design tab or the Check view it was showing;
@@ -9950,12 +9795,19 @@ tabsEl.addEventListener('pointerup', sheetDrop); tabsEl.addEventListener('pointe
 
 // A drop-down menu that would reach past the edge of the window (on a phone, Display ▾ opens leftwards from a
 // button that is itself at the left) is slid back inside it, and one too tall for the room under it scrolls.
+// It is moved by its own left edge, not by a transform: a transformed menu still counts where it was for the page's
+// width, so the δ ▾ menu on a phone made the page 583 px wide and it could be dragged sideways. Only its own move is
+// undone the next time: a menu whose opener places it (δ ▾ sets its left under the δ button) keeps that place.
 function menuFit(m) {
-  m.style.transform = ''; m.style.maxHeight = '';
+  if (m.dataset.fitLeft && m.style.left === m.dataset.fitLeft) { m.style.left = m.dataset.fitBase || ''; m.style.right = m.dataset.fitBaseRight || ''; }
+  delete m.dataset.fitLeft; m.style.maxHeight = '';
   if (m.hidden) return;
   const r = m.getBoundingClientRect(), edge = 8, W = document.documentElement.clientWidth, H = document.documentElement.clientHeight;
   const dx = r.left < edge ? edge - r.left : r.right > W - edge ? Math.max(edge - r.left, W - edge - r.right) : 0;
-  if (dx) m.style.transform = `translateX(${dx.toFixed(0)}px)`;
+  if (dx) {
+    m.dataset.fitBase = m.style.left; m.dataset.fitBaseRight = m.style.right;
+    m.style.left = (m.offsetLeft + dx).toFixed(0) + 'px'; m.style.right = 'auto'; m.dataset.fitLeft = m.style.left;
+  }
   if (r.bottom > H - edge) m.style.maxHeight = Math.max(120, H - edge - r.top).toFixed(0) + 'px';
 }
 const fitMenus = [...document.querySelectorAll('header .menu, .menu.right')];
@@ -11502,7 +11354,7 @@ function drawSupport(g, n, C) {
   } else if (rigid('y') || rigid('x')) {
     const rot = rigid('x') && !rigid('y') ? 90 : 0;
     const r = el('g', { transform: `rotate(${rot})` });
-    // a roller: the triangle on two wheels, on hatched ground (as the beam solver and the tool's icon draw it)
+    // a roller: the triangle on two wheels, on hatched ground (as the tool's icon draws it)
     r.appendChild(el('path', { d: 'M0 0L-9 13H9Z' }));
     r.appendChild(el('circle', { cx: -4.5, cy: 15.5, r: 2.5 }));
     r.appendChild(el('circle', { cx: 4.5, cy: 15.5, r: 2.5 }));
@@ -14361,7 +14213,6 @@ function openCtxMenu(px, py, cx, cy) {
     const pinned = !!(mb.hingeI && mb.hingeJ), cable = !!mb.tensionOnly;
     head(`Member ${mb.id}   L = ${fLen(L)}${cable ? '   cable' : ''}`);
     item('Properties', props('member', mb.id));
-    if (!cable) item('Beam solver', () => { selectOnly('member', mb.id); renderPanel(); render(); openBeam(st.sel.members); });
     sep();
     item('Add a node here', () => commit(() => { const k = nodeAt(p.x, p.y) || splitMember(mb, p.x, p.y); selectOnly('node', k.id); }));
     // a cable is always pinned, and takes no load along its length
@@ -14530,11 +14381,10 @@ function setUnitCfg(cfg) {
   const wasOneUnit = Math.abs(toU('len', st.gridStep) - 1) < 1e-9, wasOneUnitY = Math.abs(toU('len', st.gridStepY) - 1) < 1e-9;
   st.unitCfg = copyCfg(cfg);
   st.units = unitFamily(st.unitCfg);
-  try { localStorage.setItem('frame-studio-unitcfg', JSON.stringify(st.unitCfg)); localStorage.setItem('frame-studio-units', st.units); } catch (e) { /* storage unavailable */ }
+  try { localStorage.setItem('frame-studio-unitcfg', JSON.stringify({ ...st.unitCfg, v: UNIT_CFG_V })); localStorage.setItem('frame-studio-units', st.units); } catch (e) { /* storage unavailable */ }
   if (wasOneUnit) st.gridStep = fromU('len', 1); // a grid of one length unit stays one unit
   if (wasOneUnitY) st.gridStepY = fromU('len', 1);
   renderUnits(); render(); renderPanel();
-  if (st.beam && !$('#beam').hidden) rerenderBeam();
 }
 // the main units, for the footer, the button and the report
 const unitSummary = (sep = ' · ') => [...new Set(['force', 'len', 'disp', 'stress', 'temp'].map(unit))].join(sep);
@@ -14829,8 +14679,6 @@ function panelProps() {
     <div class="row"><button class="btn small" id="m-rev" title="Swap the start and end nodes. Hinges and loads stay where they are on the drawing.">⇄ Reverse direction</button>
       ${mbs.some(readsBackwards) ? `<button class="btn small" id="m-lr" title="Turn round the selected members that run right to left (or top to bottom), so every one runs left to right (bottom to top). Results do not change, only the signs of V and M.">→ Point left to right</button>` : ''}
       <span class="hint">${multi ? `Each selected member is turned round.` : `Start node ${mb.i} → end node ${mb.j}`}</span></div>
-    ${(() => { const ch = beamChain(st.sel.members); return `<div class="row"><button class="btn small" id="m-beam" ${ch.error ? `disabled title="${esc(ch.error)}"` : 'title="Open the beam solver for the selected member(s)"'}>Beam solver…</button>
-      <span class="hint">${ch.error ? (multi ? 'The selected members are not one straight beam.' : '') : multi ? `Solve members ${ch.members.map(o => o.mb.id).join(', ')} as one beam (${fLen(ch.L)}).` : 'Reactions, shear, moment and deflection of this member as a beam.'}</span></div>`; })()}
     ${cab && !cabLoaded ? `<p class="hint">A cable takes load only at its ends: put loads on ${multi ? 'its nodes' : `node ${mb.i} or ${mb.j}`}.</p>` : (() => {
     // a box for each kind of load along the member(s) in this case, not one for every kind: the others are Add buttons
     const shown = memberLoadsShown(mbs, caseId);
@@ -15204,7 +15052,6 @@ panel.addEventListener('click', e => {
     const P = SUPPORT_PRESETS[t.dataset.preset];
     commit(() => { for (const id of st.sel.nodes) { const n = nodeById(id); n.support = { x: P[0], y: P[1], r: P[2] }; } });
   } else if (t.id === 'm-del') deleteSelection();
-  else if (t.id === 'm-beam') openBeam();
   else if (t.id === 'm-lr' || t.id === 'm-lr-all') {
     // every member that runs right to left (top to bottom) is turned round: one undo step
     const ids = (t.id === 'm-lr' ? [...st.sel.members].map(memberById) : st.model.members).filter(mb => mb && readsBackwards(mb)).map(mb => mb.id);
@@ -15240,7 +15087,7 @@ function panelMaterials() {
     <label for="mt-kind">Type</label><select id="mt-kind">${MAT_KINDS.map(k => opt(k, MAT_KIND_NAMES[k] || k, cur.kind)).join('')}</select><span></span>
     ${cur.kind === 'wood' ? `<label for="mt-grade" title="Fills in E, unit weight and thermal expansion with typical values for that grade">Grade</label><select id="mt-grade"><option value="">Start from a grade…</option>${['US', 'EU'].map(r => `<optgroup label="${r === 'US' ? 'North America (NDS)' : 'Europe (EN 338, EN 14080)'}">${WOOD_GRADES[r].map(([n], i) => `<option value="${r}:${i}">${esc(n)}</option>`).join('')}</optgroup>`).join('')}</select><span></span>` : ''}
     <label for="mt-E">E</label>${num('mt-E', uv('stress', cur.E))}<span class="unit">${unit('stress')}</span>
-    ${cur.kind === 'steel' && designShown() ? `<label for="mt-Fy" title="Yield strength, for the steel check (AISC 360) and the beam solver's stress check">Fy</label><input type="number" id="mt-Fy" step="any" min="0" value="${cur.Fy > 0 ? uv('stress', cur.Fy) : ''}" placeholder="${uv('stress', defaultLimitStress({ ...cur, Fy: 0 }))} from the name"><span class="unit">${unit('stress')}</span>` : ''}
+    ${cur.kind === 'steel' && designShown() ? `<label for="mt-Fy" title="Yield strength, for the steel check (AISC 360)">Fy</label><input type="number" id="mt-Fy" step="any" min="0" value="${cur.Fy > 0 ? uv('stress', cur.Fy) : ''}" placeholder="${uv('stress', defaultLimitStress({ ...cur, Fy: 0 }))} from the name"><span class="unit">${unit('stress')}</span>` : ''}
     ${cur.kind === 'steel' && falsework() && designShown() ? `<label class="chk" style="grid-column:1/-1" title="Caltrans falsework: steel whose grade cannot be identified is designed as A36 (Fy 36 ksi), with at most 22,000 psi in bending (Standard Specifications 48-2.02B(3)(c))"><input type="checkbox" id="mt-unid" ${cur.unid ? 'checked' : ''}> Grade not identified (checked as A36)</label>` : ''}
     ${cur.kind === 'wood' && designShown() ? woodValueFields(cur) : ''}
     <label for="mt-nu">ν</label>${num('mt-nu', cur.nu)}<span></span>
@@ -15819,10 +15666,15 @@ function openComboGen() {
     document.querySelectorAll('#combo-method button').forEach(b => b.classList.toggle('on', b.dataset.v === draft.method));
     const fw = draft.method === 'caltrans', list = fw ? [] : asce7Combos(m.cases, draft.types, draft.method, draft), gens = m.combos.filter(c => c.gen).length, own = m.combos.length - gens;
     const noD = !m.cases.some(c => draft.types[c.id] === 'D');
-    $('#combo-body').innerHTML = `
-      <p class="hint" style="margin:0">Give each load case its type. Dead loads all act together; every other case is taken one at a time
+    // on a phone the longer explanations fold under a line to tap, so the window is mostly the cases and the combinations
+    // (each fold stays as it was left while the window is redrawn)
+    const fold = (key, summary, body) => (onPhone() ? `<details class="cg-more" data-fold="${key}"${draft.fold && draft.fold[key] ? ' open' : ''}><summary>${summary}</summary>${body}</details>` : body);
+    const typesMore = `Dead loads all act together; every other case is taken one at a time
         (each wind direction, or each live-load pattern, gets its own combinations), and "Lr or S or R" takes one roof load at a time.
-        A load that comes with a combination's main one (the 0.5 roof load with 1.6L, live load with wind) is also left out in turn: §2.3.1 and §2.4.1 have the effects of loads not acting checked.</p>
+        A load that comes with a combination's main one (the 0.5 roof load with 1.6L, live load with wind) is also left out in turn: §2.3.1 and §2.4.1 have the effects of loads not acting checked.`;
+    $('#combo-body').innerHTML = `
+      ${onPhone() ? `<p class="hint" style="margin:0">Give each load case its type.</p>${fold('types', 'How the types are combined', `<p class="hint" style="margin:0">${typesMore}</p>`)}`
+        : `<p class="hint" style="margin:0">Give each load case its type. ${typesMore}</p>`}
       <div class="combo-cases">${m.cases.map(c => `<label for="ct-${c.id}">${esc(c.name)}${c.selfWeight ? ' <span class="hint">(+ self-weight)</span>' : ''}</label>
         <select id="ct-${c.id}" data-case="${c.id}">${LOAD_TYPES.map(([k, l]) => `<option value="${k}" ${draft.types[c.id] === k ? 'selected' : ''}>${k ? `${k} · ${l}` : l}</option>`).join('')}</select>`).join('')}</div>
       ${noD ? '<p class="hint" style="margin:0;color:var(--danger)">No case is dead load (D): give the dead load case type D.</p>' : ''}
@@ -15840,9 +15692,9 @@ function openComboGen() {
       <div class="row combo-head"><h3 style="margin:4px 0 0;flex:1">${list.length} combination${list.length === 1 ? '' : 's'} (ASCE 7-16 ${draft.method === 'lrfd' ? '§2.3.1 and §2.3.6, strength' : '§2.4.1 and §2.4.5, allowable stress'})</h3>
         <div class="seg" role="group" aria-label="Show the combinations as"><button data-cview="list" class="${draft.view !== 'table' ? 'on' : ''}" title="One combination per line">List</button><button data-cview="table" class="${draft.view === 'table' ? 'on' : ''}" title="Each load case's factor in its own column">Table</button></div></div>
       ${comboListHTML(list, m.cases, draft)}
-      <p class="hint" style="margin:0">Each wind or earthquake case should be the full design load: W at strength level, as ASCE 7-16 gives it, and E the horizontal load E<sub>h</sub> (ρQ<sub>E</sub>) alone, as E<sub>v</sub> comes from S<sub>DS</sub>.
+      ${fold('note', 'What these combinations assume', `<p class="hint" style="margin:0">Each wind or earthquake case should be the full design load: W at strength level, as ASCE 7-16 gives it, and E the horizontal load E<sub>h</sub> (ρQ<sub>E</sub>) alone, as E<sub>v</sub> comes from S<sub>DS</sub>.
         S is ASCE 7-16's snow load: ASCE 7-22's snow loads are strength-level and take other factors than these.
-        Fluid, flood, ice, soil and self-straining loads are not included. The combinations are added to the list, with "In envelope" ticked, so the combination envelope covers them${designShown() ? `, and feed the ${draft.method.toUpperCase()} checks (Design tab ▸ Codes)` : ''}.</p>`}`;
+        Fluid, flood, ice, soil and self-straining loads are not included. The combinations are added to the list, with "In envelope" ticked, so the combination envelope covers them${designShown() ? `, and feed the ${draft.method.toUpperCase()} checks (Design tab ▸ Codes)` : ''}.</p>`)}`}`;
     $('#combo-ok').textContent = fw ? 'Make the falsework loads' : `Create ${list.length} combination${list.length === 1 ? '' : 's'}`;
     $('#combo-ok').disabled = fw ? noD : !list.length;
   };
@@ -15866,6 +15718,8 @@ function comboListHTML(list, cases, draft) {
   return `<div class="${cls}"><ol class="combo-list">${list.map(k => { const [eq, v] = k.name.split(': '); return `<li><span class="k">${esc(eq)}</span><span>${esc(v)}</span></li>`; }).join('')}</ol></div>${more}`;
 }
 const closeComboGen = () => { $('#combo-dlg').hidden = true; st.comboDraft = null; };
+// a phone's fold opened or closed: kept for the window's redraws ('toggle' does not bubble: heard on the way down)
+$('#combo-body').addEventListener('toggle', e => { const D = st.comboDraft && st.comboDraft.draft, k = e.target.dataset && e.target.dataset.fold; if (D && k) D.fold = { ...(D.fold || {}), [k]: e.target.open }; }, true);
 $('#combo-body').addEventListener('click', e => {
   const D = st.comboDraft && st.comboDraft.draft, b = e.target.closest('[data-cview], [data-cshowall]');
   if (!D || !b) return;
@@ -15929,6 +15783,25 @@ function comboFor(c, mat, m = st.model) {
   const set = c.checks && c.checks[mat];
   if (set != null) return set;
   return !c.gen || c.gen === (mat === 'steel' ? steelMethod(m) : woodMethod(m));
+}
+// A steel material's Fy (MPa) for the steel check: its own (Materials ▸ Fy), else a grade named whole in its name, else
+// 36 ksi, the lowest of the usual structural grades; other materials none. Only these are read: EN 10025 S235 to S460;
+// ASTM A36, A53 (Gr B 35 ksi, Gr A 30), A500 (Gr C 46 ksi, else Gr B's 42: its round sizes'), A572 and A913 (Gr 50, or
+// 65), A992, A1085 and A588 (50 ksi); JIS SS400 (235: 16 to 40 mm thick); stainless 205 (0.2% proof). (Any "S" and three
+// digits passed for a grade: SS400 read 400, its tensile strength, and "Stainless 316" 316.)
+function defaultLimitStress(mat) {
+  if (!mat || mat.kind !== 'steel') return null;
+  if (mat.Fy > 0) return mat.Fy; // set under Materials; otherwise read from the name
+  const n = mat.name || '', ksi = v => v * 6.894757293, gr = l => new RegExp(`(?:Gr\\.?|Grade)\\s*${l}\\b`, 'i');
+  const en = /(?:^|[^A-Za-z0-9])S\s?(235|275|355|420|460)(?!\d)/.exec(n);
+  if (en) return +en[1];
+  if (/\bSS\s?400\b/i.test(n)) return 235;
+  if (/stainless|inox/i.test(n)) return 205;
+  if (/A\s?572|A\s?913/i.test(n) && gr(65).test(n)) return ksi(65);
+  if (/A\s?992|A\s?572|A\s?913|A\s?1085|A\s?588/i.test(n) || gr(50).test(n)) return ksi(50);
+  if (/A\s?500/i.test(n)) return gr('C').test(n) ? ksi(46) : ksi(42); // (no grade: B's, the lower)
+  if (/A\s?53\b/i.test(n)) return gr('A').test(n) ? ksi(30) : ksi(35);
+  return ksi(36); // (A36, and any other name)
 }
 // a steel member's Fy for the check: its material's, or A36's for steel whose grade is not identified (falsework)
 const steelFy = (mat, m = st.model) => (falsework(m) && mat.unid ? { Fy: 36 * 6.894757293, fyFrom: 'unidentified', unid: true } : { Fy: defaultLimitStress(mat), fyFrom: mat.Fy > 0 ? 'set' : 'name' });
@@ -18769,1411 +18642,6 @@ window.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#steps')
 
 </script>
 <script>'use strict';
-// TrussFrame: the beam solver and its hand calculations.
-// One of the app's scripts (index.html loads them in order; they share one global scope, as when they were one file).
-/* ---------------- beam solver: selected members as one straight beam, like a beam calculator ---------------- */
-// The selected members as one straight beam, in order from its left end (its bottom end when vertical):
-// { members: [{ mb, fwd }], nodes: [ids], L, c, s }, or { error } when they do not form one straight line
-function beamChain(ids) {
-  const mbs = [...ids].map(memberById).filter(Boolean);
-  if (!mbs.length) return { error: 'Select a member, or several members end to end in a straight line, then open the beam solver.' };
-  const cab = mbs.find(mb => mb.tensionOnly);
-  if (cab) return { error: `Member ${cab.id} is a cable (tension only), which carries no bending: the beam solver is for beams.` };
-  const deg = new Map();
-  for (const mb of mbs) for (const n of [mb.i, mb.j]) deg.set(n, (deg.get(n) || 0) + 1);
-  if ([...deg.values()].some(d => d > 2)) return { error: 'The selected members branch at a node. Select members that form one straight line.' };
-  const ends = [...deg].filter(([, d]) => d === 1).map(([n]) => nodeById(n));
-  if (ends.length !== 2) return { error: 'The selected members must join end to end in one line, with no gaps.' };
-  let [A, B] = ends;
-  if (B.x < A.x - 1e-9 || (Math.abs(B.x - A.x) <= 1e-9 && B.y < A.y)) [A, B] = [B, A];
-  const L = Math.hypot(B.x - A.x, B.y - A.y), c = (B.x - A.x) / L, s = (B.y - A.y) / L;
-  const members = [], nodes = [A.id], used = new Set();
-  let cur = A.id, sum = 0;
-  while (members.length < mbs.length) {
-    const mb = mbs.find(x => !used.has(x.id) && (x.i === cur || x.j === cur));
-    if (!mb) return { error: 'The selected members must join end to end in one line, with no gaps.' };
-    used.add(mb.id);
-    const fwd = mb.i === cur;
-    cur = fwd ? mb.j : mb.i;
-    members.push({ mb, fwd }); nodes.push(cur);
-    sum += memberFrame(mb).L;
-  }
-  // straight: every node on the line from end to end, and the members add up to its length (none doubles back)
-  const tol = 1e-6 * Math.max(1, L), off = n => Math.abs((n.x - A.x) * s - (n.y - A.y) * c);
-  if (nodes.some(id => off(nodeById(id)) > tol) || Math.abs(sum - L) > tol)
-    return { error: 'The selected members are not in one straight line (collinear). The beam solver needs a straight beam.' };
-  return { members, nodes, L, c, s };
-}
-// what a node's support holds, in the beam's axes: along it, across it and its rotation ('fixed', 'spring' or
-// false); n = how many directions it holds (2: a pin; 1: a roller, or a guide when that direction is along
-// the beam), and tilt = for a roller, the angle (rad, counter-clockwise) between the direction it holds and
-// the beam's normal: 0 for an ordinary roller, not 0 for a roller on a sloping beam that holds vertically
-function beamRestraint(n, c, s) {
-  const sup = n.support || {}, t = (n.angle || 0) * Math.PI / 180;
-  const dirs = { x: [Math.cos(t), Math.sin(t)], y: [-Math.sin(t), Math.cos(t)] };
-  const out = { along: false, across: false, rot: sup.r && sup.r !== 'free' ? sup.r : false, n: 0, tilt: 0 };
-  for (const k of ['x', 'y']) {
-    const kind = sup[k];
-    if (!kind || kind === 'free') continue;
-    const [vx, vy] = dirs[k];
-    let a = vx * c + vy * s, b = -vx * s + vy * c;
-    if (Math.abs(a) > 1e-6) out.along = out.along === 'fixed' ? 'fixed' : kind;
-    if (Math.abs(b) > 1e-6) out.across = out.across === 'fixed' ? 'fixed' : kind;
-    if (b < 0) { a = -a; b = -b; }
-    out.n++; out.tilt = Math.atan2(-a, b);
-  }
-  if (out.n !== 1 || Math.abs(out.tilt) < 1e-6) out.tilt = 0;
-  return out;
-}
-const BEAM_MODES = {
-  own: 'Its own supports only',
-  joints: 'Plus a support where other members join',
-  frame: 'As part of the whole frame',
-};
-// Solves the beam for a load case or combination. The model is never changed: the beam is solved on a
-// copy, with any member that points the other way turned round so the whole beam runs left to right.
-//   own:    the beam cut out of the frame, held only by the supports at its own nodes
-//   joints: the same, with a roller (across the beam) at each node where another member joins
-//   frame:  the whole frame is analyzed; the beam's results are those of the frame
-function beamSolve(ch, active, mode) {
-  const copy = JSON.parse(JSON.stringify(st.model));
-  delete copy.pDelta; if (copy.design) delete copy.design.dam; // (first-order, as its hand calculations are, even with P-Delta or the direct analysis method on for the frame)
-  const keep = { model: st.model, probe: st.probe, infl: st.infl, inflCache: st.inflCache };
-  st.model = copy; st.probe = null; st.infl = null;
-  try { reverseMembers(ch.members.filter(o => !o.fwd).map(o => o.mb.id)); } finally { Object.assign(st, keep); }
-  const ids = new Set(ch.members.map(o => o.mb.id)), onBeam = new Set(ch.nodes), added = [];
-  const joinsOthers = id => copy.members.some(mb => !ids.has(mb.id) && (mb.i === id || mb.j === id));
-  const supported = n => ['x', 'y', 'r'].some(k => n.support && n.support[k] && n.support[k] !== 'free');
-  let model = copy, heldAt = null;
-  if (mode !== 'frame') {
-    const nodes = copy.nodes.filter(n => onBeam.has(n.id));
-    if (mode === 'joints') {
-      for (const n of nodes) {
-        if (supported(n) || !joinsOthers(n.id)) continue;
-        n.support = { x: 'free', y: 'fixed', r: 'free' }; n.angle = Math.atan2(ch.s, ch.c) * 180 / Math.PI;
-        n.springs = { x: 0, y: 0, r: 0 }; added.push(n.id);
-      }
-    }
-    // only rollers: nothing holds the beam along its length. As a beam calculator does, the first support
-    // becomes a pin, so the beam can be solved (any load along the beam then goes to that support).
-    const held = nodes.filter(supported);
-    if (held.length && !held.some(n => beamRestraint(n, ch.c, ch.s).along)) {
-      const n = held[0];
-      for (const k of ['x', 'y']) if (!n.support[k] || n.support[k] === 'free') n.support[k] = 'fixed';
-      heldAt = n.id;
-    }
-    model = { ...copy, nodes, members: copy.members.filter(mb => ids.has(mb.id)) };
-  }
-  const r = analyzeFor(active, {}, model);
-  const F = factorsFor(active, model);
-  const nodeLoad = id => {
-    const o = { fx: 0, fy: 0, mz: 0 };
-    for (const [cs, f] of F) { const L = model.loads[cs] && model.loads[cs].nodes[id]; if (L) { o.fx += f * (L.fx || 0); o.fy += f * (L.fy || 0); o.mz += f * (L.mz || 0); } }
-    return o;
-  };
-  const pts = [], spans = [], nodeAt = [0];
-  let s0 = 0;
-  for (const o of ch.members) {
-    const mr = r.members.find(x => x.id === o.mb.id), mb = copy.members.find(x => x.id === o.mb.id);
-    const sec = copy.sections.find(x => x.id === mb.section);
-    const sp = sec ? sectionPropsOf(sec) : null;
-    for (const p of r.stations.get(o.mb.id)) {
-      // bending stress |M|·c/I with c = half the section depth (kN/m² → MPa)
-      pts.push({ s: s0 + p.x, N: p.N, V: p.V, M: p.M, v: p.v, mb: o.mb.id, sig: sp && sp.I > 0 ? Math.abs(p.M) * (sp.c || sp.h / 2) / sp.I / 1000 : null });
-    }
-    spans.push({ id: o.mb.id, s0, L: mr.L, hingeI: !!mb.hingeI, hingeJ: !!mb.hingeJ, ld: mr.ld, sec: sec ? sec.name : '', EI: mr.EI, kth: mr.kth || 0, shear: mr.GAs < Infinity });
-    s0 += mr.L; nodeAt.push(s0);
-  }
-  // force on the beam at each of its nodes from outside it (a support, or in the frame the rest of the
-  // structure): the beam's own end forces there, less any load applied at the node
-  const joints = ch.nodes.map((id, k) => {
-    const n = model.nodes.find(x => x.id === id);
-    let fx = 0, fy = 0, mz = 0;
-    for (const mr of r.members) {
-      if (!ids.has(mr.id)) continue;
-      const { f, c, s } = mr;
-      if (mr.i === id) { fx += c * f[0] - s * f[1]; fy += s * f[0] + c * f[1]; mz += f[2]; }
-      if (mr.j === id) { fx += c * f[3] - s * f[4]; fy += s * f[3] + c * f[4]; mz += f[5]; }
-    }
-    const P = nodeLoad(id), d = r.displacements.find(x => x.id === id) || { ux: 0, uy: 0, rz: 0 };
-    // in the whole frame, a node with a support and joining members: the support's own reaction, so the
-    // force on the beam (fx, fy, mz below) can be split into it and the part from the joining members
-    const rs = mode === 'frame' && joinsOthers(id) && r.reactions.find(x => x.id === id);
-    return { id, s: nodeAt[k], fx: fx - P.fx, fy: fy - P.fy, mz: mz - P.mz, P, restraint: beamRestraint(n, ch.c, ch.s),
-      v: -ch.s * d.ux + ch.c * d.uy, rz: d.rz, // its movement across the beam and its rotation, from the analysis
-      sup: rs ? { fx: rs.rx, fy: rs.ry, mz: rs.mz } : null,
-      supported: supported(n), added: added.includes(id), joins: joinsOthers(id) };
-  });
-  return { ch, mode, pts, spans, joints, L: s0, added, heldAt };
-}
-// a result at distance s along the beam (the value just right of a jump)
-function beamAt(R, key, s) {
-  const P = R.pts;
-  let k = 0;
-  while (k < P.length - 2 && P[k + 1].s <= s + 1e-12) k++;
-  const a = P[k], b = P[k + 1] || a;
-  if (b.s - a.s < 1e-12) return b[key];
-  const t = Math.max(0, Math.min(1, (s - a.s) / (b.s - a.s)));
-  return a[key] + (b[key] - a[key]) * t;
-}
-
-// The drawings are made at the window's own pixel width (and redrawn when it changes), so text and
-// lines keep their real size instead of being scaled down.
-let BW = 900, beamIdPrefix = '';
-const BPL = 74, BPR = 30; // left margin (holds the value axis of the diagrams) and right margin
-const beamX = (R, s) => BPL + s / R.L * (BW - BPL - BPR);
-const svgNum = v => +v.toFixed(1);
-// the values each diagram shows, in display units; positive parts in blue, negative parts in red
-function beamQuantities() {
-  const fl = displayOpts().flipV;
-  return [
-    { key: 'N', title: 'Axial force', sym: 'N', q: 'force', get: p => toU('force', p.N), note: 'tension positive' },
-    { key: 'V', title: 'Shear force', sym: 'V', q: 'force', get: p => toU('force', fl ? -p.V : p.V), note: fl ? 'sign flipped (File ▸ Display)' : 'positive up on the left face' },
-    // M: sagging positive internally; the labels follow Display ▾ (sign flipped or left off) as in the frame view
-    { key: 'M', title: 'Bending moment', sym: 'M', q: 'moment', get: p => toU('moment', p.M), show: shownM,
-      note: `drawn on the ${mSideName()} side${displayOpts().flipM ? ', hogging positive' : displayOpts().hideMSign ? '' : ', sagging positive'}` },
-    { key: 'v', title: 'Deflection', sym: 'δ', q: 'disp', get: p => toU('disp', p.v), note: 'upward positive', dec: { mm: 2, cm: 3, in: 3, ft: 4, m: 5 }[unitRow('disp')[0]] ?? 3 },
-  ];
-}
-const qFmt = (Q, v) => { const w = Q.show ? Q.show(v) : v; return fmtQ(Q.q, w, x => (Q.dec ? fmt(x, Q.dec) : fmtN(x))).replace(/^-/, '−'); };
-// round tick values for a value axis from lo to hi
-function niceTicks(lo, hi, n = 4) {
-  const span = hi - lo;
-  if (!(span > 0)) return { ticks: [0], step: 1 };
-  const raw = span / n, mag = 10 ** Math.floor(Math.log10(raw)), f = raw / mag;
-  const step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * mag, ticks = [];
-  for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + step * 1e-9; v += step) ticks.push(Math.abs(v) < step * 1e-9 ? 0 : v);
-  return { ticks, step };
-}
-const tickText = (v, step) => { const d = Math.max(0, -Math.floor(Math.log10(step) + 1e-9) + (step / 10 ** Math.floor(Math.log10(step)) === 2.5 ? 1 : 0)); return v.toFixed(d).replace(/^-/, '−'); };
-// distance labels along the bottom of a drawing: one at each node, skipped where they would overlap
-function beamXLabels(R, y) {
-  let h = '', last = -1e9;
-  R.joints.forEach((j, k) => {
-    const x = beamX(R, j.s), txt = `${fmt(toU('len', j.s), 2)}${k === R.joints.length - 1 ? ' ' + unit('len') : ''}`;
-    if (x - last < 52 && k !== R.joints.length - 1) return;
-    h += `<text x="${svgNum(x)}" y="${y}" text-anchor="${k === R.joints.length - 1 ? 'end' : k === 0 ? 'start' : 'middle'}" class="bs-ax">${txt}</text>`;
-    last = x;
-  });
-  return h;
-}
-function beamDiagramSVG(R, Q) {
-  // the moment is drawn on the same side as in the frame view: the tension side (sagging below the beam),
-  // or the compression side when Display ▾ says so. vals are the values as plotted (+ up), raw as they are.
-  const dirn = Q.key === 'M' ? mSide() : 1;
-  const H = Q.key === 'v' ? 210 : 200, top = 18, bot = 30, raw = R.pts.map(Q.get), vals = raw.map(v => v * dirn);
-  const mx = Math.max(...vals), mn = Math.min(...vals), flat = mx - mn < 1e-12 && Math.abs(mx) < 1e-12;
-  // value axis: round ticks covering the values and zero, with a little room for the labels
-  const { ticks, step } = niceTicks(Math.min(mn, 0), Math.max(mx, 0));
-  const lo = Math.min(ticks[0], mn), hi = Math.max(ticks[ticks.length - 1], mx), pad = (hi - lo || 1) * 0.12;
-  const yLo = lo - (mn < -1e-12 ? pad : 0), yHi = hi + (mx > 1e-12 ? pad : 0);
-  const y = v => top + (yHi - v) / (yHi - yLo || 1) * (H - top - bot), X = s => beamX(R, s), y0 = y(0), x0 = X(0), xL = X(R.L);
-  st.beam.charts[Q.key] = { y: v => y(v * dirn), vals: raw, H, top, bot };
-  const [clsP, clsN, lineP, lineN] = dirn > 0 ? ['bs-fp', 'bs-fn', 'bs-sp', 'bs-sn'] : ['bs-fn', 'bs-fp', 'bs-sn', 'bs-sp']; // color by the real sign
-  const id = `bsc-${beamIdPrefix}${Q.key}`; // clip ids differ in the printed copy, so the two never clash
-  let h = `<svg class="bs-svg" width="${BW}" height="${H}" viewBox="0 0 ${BW} ${H}" data-key="${Q.key}" role="img" aria-label="${esc(Q.title)} diagram">
-    <defs><clipPath id="${id}-p"><rect x="0" y="0" width="${BW}" height="${svgNum(y0)}"/></clipPath><clipPath id="${id}-n"><rect x="0" y="${svgNum(y0)}" width="${BW}" height="${svgNum(H - y0)}"/></clipPath></defs>`;
-  if (!flat) for (const t of ticks) {
-    const ty = svgNum(y(t));
-    h += `<line x1="${x0}" y1="${ty}" x2="${svgNum(xL)}" y2="${ty}" class="bs-gl"/><text x="${BPL - 10}" y="${ty + 4}" text-anchor="end" class="bs-ax">${tickText(Q.show ? Q.show(t * dirn) : t * dirn, step)}</text>`;
-  }
-  for (const j of R.joints) h += `<line x1="${svgNum(X(j.s))}" y1="${top}" x2="${svgNum(X(j.s))}" y2="${H - bot}" class="bs-nl"/>`;
-  if (!flat) {
-    const line = R.pts.map((p, k) => `${svgNum(X(p.s))},${svgNum(y(vals[k]))}`).join(' ');
-    const area = `${svgNum(x0)},${svgNum(y0)} ${line} ${svgNum(xL)},${svgNum(y0)}`;
-    h += `<polygon points="${area}" clip-path="url(#${id}-p)" class="${clsP}"/><polygon points="${area}" clip-path="url(#${id}-n)" class="${clsN}"/>`;
-    h += `<polyline points="${line}" clip-path="url(#${id}-p)" class="${lineP}"/><polyline points="${line}" clip-path="url(#${id}-n)" class="${lineN}"/>`;
-  }
-  h += `<line x1="${x0}" y1="${svgNum(y0)}" x2="${svgNum(xL)}" y2="${svgNum(y0)}" class="bs-zero"/>`;
-  if (flat) h += `<text x="${svgNum((x0 + xL) / 2)}" y="${svgNum(y0 - 10)}" text-anchor="middle" class="bs-ax">zero along the whole beam</text>`;
-  else {
-    // values at the key points: the largest and smallest, then each side of every node (where jumps
-    // are); a label that would overlap one already placed is left out
-    const cands = [], kMax = vals.indexOf(mx), kMin = vals.indexOf(mn);
-    if (mx > 1e-12) cands.push({ k: kMax, ext: true });
-    if (mn < -1e-12) cands.push({ k: kMin, ext: true });
-    for (const j of R.joints) {
-      const ks = R.pts.map((p, k) => (Math.abs(p.s - j.s) < 1e-9 ? k : -1)).filter(k => k >= 0);
-      for (const k of ks) cands.push({ k });
-    }
-    const boxes = [], tol = Math.max(Math.abs(mx), Math.abs(mn)) * 1e-4;
-    for (const c of cands) {
-      const v = vals[c.k];
-      if (!c.ext && Math.abs(v) <= tol) continue;
-      const px = X(R.pts[c.k].s), py = y(v), up = v >= 0, txt = qFmt(Q, raw[c.k]), w = txt.length * 7 + 6;
-      let anchor = 'middle', bx = px - w / 2;
-      if (px - w / 2 < x0) { anchor = 'start'; bx = px + 2; } else if (px + w / 2 > xL) { anchor = 'end'; bx = px - w - 2; }
-      const ty = up ? py - 7 : py + 16, box = [bx, ty - 12, bx + w, ty + 3];
-      if (boxes.some(b => b[0] < box[2] && box[0] < b[2] && b[1] < box[3] && box[1] < b[3])) continue;
-      if (!c.ext && boxes.some(b => Math.abs((b[0] + b[2]) / 2 - (box[0] + box[2]) / 2) < 2 && Math.abs(b[1] - box[1]) < 30)) continue;
-      boxes.push(box);
-      const tx = anchor === 'start' ? px + 3 : anchor === 'end' ? px - 3 : px;
-      h += `<circle cx="${svgNum(px)}" cy="${svgNum(py)}" r="${c.ext ? 3.5 : 2.5}" class="${raw[c.k] >= 0 ? 'bs-dp' : 'bs-dn'}"/><text x="${svgNum(tx)}" y="${svgNum(ty)}" text-anchor="${anchor}" class="bs-lv${c.ext ? ' ext' : ''}">${txt}</text>`;
-    }
-  }
-  h += beamXLabels(R, H - 10);
-  return h + `<line class="bs-cur" x1="0" y1="${top}" x2="0" y2="${H - bot}" visibility="hidden"/><circle class="bs-cdot" r="4" cx="0" cy="0" visibility="hidden"/></svg>`;
-}
-// sketch of the beam: supports, hinges, loads (factored, for the chosen case) and dimension lines
-// measured x axis along a beam drawing at height ya: a tick at each of `ticks` ([s (m), kind]: 'node' bolder,
-// 'load', 'equiv' green), labeled with the distance from the left end; a label that would overlap its
-// neighbor goes above the axis, or a row lower. cut: a position marked "x" (a cut in the hand calculations).
-function beamAxisSVG(R, ticks, ya, cut = null) {
-  const X = s => beamX(R, s), x0 = X(0), xL = X(R.L), seen = new Map();
-  for (const [s, kind] of ticks) {
-    if (s < -1e-9 || s > R.L + 1e-9) continue;
-    const k = Math.round(s * 1e9) / 1e9;
-    if (!seen.has(k) || kind === 'node') seen.set(k, kind);
-  }
-  let h = `<line x1="${svgNum(x0 - 8)}" y1="${ya}" x2="${svgNum(xL + 16)}" y2="${ya}" class="bs-axl"/>` +
-    `<polygon points="${svgNum(xL + 24)},${ya} ${svgNum(xL + 15)},${ya - 4} ${svgNum(xL + 15)},${ya + 4}" style="fill:var(--ink)"/>` +
-    `<text x="${svgNum(xL + 24)}" y="${ya - 9}" text-anchor="end" class="bs-axt">x (${unit('len')})</text>`;
-  const rowsY = [ya + 18, ya - 9, ya + 32], last = [-1e9, -1e9, -1e9];
-  if (cut != null) last[1] = X(cut) + 8; // the cut's "x" sits above the axis
-  for (const [s, kind] of [...seen].sort((a, b) => a[0] - b[0])) {
-    const x = X(s), txt = String(+toU('len', s).toFixed(2)), w = txt.length * 6.8 + 10;
-    let r = 0;
-    while (r < 2 && (x - w / 2 < last[r] || (r === 1 && cut != null && Math.abs(x - X(cut)) < w / 2 + 8))) r++;
-    last[r] = Math.max(last[r], x + w / 2);
-    const up = r === 1;
-    h += `<line x1="${svgNum(x)}" y1="${ya - (up ? 6 : 4)}" x2="${svgNum(x)}" y2="${ya + (up ? 4 : 6)}" class="bs-axk${kind === 'node' ? ' n' : kind === 'equiv' ? ' e' : ''}"/>`;
-    if (r === 2) h += `<line x1="${svgNum(x)}" y1="${ya + 6}" x2="${svgNum(x)}" y2="${ya + 21}" class="bs-axk" style="stroke-dasharray:2 2"/>`;
-    h += `<text x="${svgNum(x)}" y="${rowsY[r]}" text-anchor="middle" class="bs-axn${kind === 'equiv' ? ' e' : ''}">${txt}</text>`;
-  }
-  if (cut != null) {
-    const x = X(cut);
-    h += `<line x1="${svgNum(x)}" y1="${ya - 5}" x2="${svgNum(x)}" y2="${ya + 5}" class="bs-axk n" style="stroke:var(--select)"/><text x="${svgNum(x)}" y="${ya - 9}" text-anchor="middle" class="bs-axt" style="fill:var(--select);font-size:13px">x</text>`;
-  }
-  return h;
-}
-// the line that marks a reaction (as in the main drawing and Ftool), as SVG: across an arrow's shaft just
-// behind its head (arrow from x1,y1 to the head at x2,y2), or across an arc just behind its arrowhead (arc
-// round cx,cy of radius r ending at screen angle f1, turning counter-clockwise on screen when ccw)
-// the same halo as haloOf for SVG markup in a string (shapes styled inline): text dropped, every shape
-// redrawn in bg, lines and arcs `extra` px wider, filled heads grown by a stroke of `extra` px
-function haloSVG(markup, bg, extra) {
-  const noText = markup.replace(/<text\b[\s\S]*?<\/text>/g, '');
-  return `<g pointer-events="none">${noText.replace(/style="([^"]*)"/g, (_, s) => {
-    const get = k => (s.match(new RegExp(`(?:^|;)\\s*${k}\\s*:\\s*([^;]+)`)) || [])[1];
-    const fill = get('fill'), sw = parseFloat(get('stroke-width')) || 0;
-    return fill && fill.trim() !== 'none'
-      ? `style="fill:${bg};stroke:${bg};stroke-width:${extra};stroke-linejoin:round"`
-      : `style="fill:none;stroke:${bg};stroke-width:${sw + extra};stroke-linecap:square"`; // past the ends too
-  })}</g>`;
-}
-function reactTick(x1, y1, x2, y2, col) {
-  const L = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / L, uy = (y2 - y1) / L, b = REACT_TICK, mx = x2 - ux * b, my = y2 - uy * b; // fixed behind the head
-  return `<line x1="${svgNum(mx - uy * 6)}" y1="${svgNum(my + ux * 6)}" x2="${svgNum(mx + uy * 6)}" y2="${svgNum(my - ux * 6)}" style="stroke:${col};stroke-width:2"/>`;
-}
-function reactArcTick(cx, cy, r, f1, ccw, col) {
-  const f = f1 + (ccw ? 1 : -1) * (14 / r), c = Math.cos(f), s = Math.sin(f); // screen angles grow clockwise
-  return `<line x1="${svgNum(cx + (r - 6) * c)}" y1="${svgNum(cy + (r - 6) * s)}" x2="${svgNum(cx + (r + 6) * c)}" y2="${svgNum(cy + (r + 6) * s)}" style="stroke:${col};stroke-width:2"/>`;
-}
-// a linear load from a to b (q1 → q2) as a rectangle and a triangle acting the same way: the rectangle at
-// the smaller value, the triangle for the rest, its centroid a third of the length from its tall end (when
-// the ends act opposite ways: the rectangle at q1 and the triangle for q2 − q1). Any length units.
-function equivParts(a, b, q1, q2) {
-  const L = b - a, same = q1 * q2 >= 0, smallAtA = Math.abs(q1) <= Math.abs(q2);
-  const qr = same ? (smallAtA ? q1 : q2) : q1, tallAtB = same ? smallAtA : true, dq = (tallAtB ? q2 : q1) - qr;
-  return {
-    qr, dq, tallAtB,
-    rect: { W: L * qr, x: a + L / 2 },
-    tri: { W: L * dq / 2, x: tallAtB ? a + 2 * L / 3 : a + L / 3 },
-  };
-}
-// opts.equiv: also draw each distributed load's equivalent point loads (rectangle and triangle parts, at
-// their centroids), with the distributed load faded behind them, as on a free-body diagram
-function beamSketchSVG(R, opts = {}) {
-  const X = s => beamX(R, s), x0 = X(0), xL = X(R.L), LC = 'var(--load)';
-  // distributed loads across the beam (full length per member, and partial), stacked where they overlap
-  // (q across the beam and p along it, so a vertical load on a sloping beam is drawn at its true angle)
-  const dist = [], some = (...v) => v.some(x => Math.abs(x) > 1e-12);
-  for (const sp of R.spans) {
-    const { q1, q2, p1, p2 } = sp.ld;
-    if (some(q1, q2, p1, p2)) dist.push({ a: sp.s0, b: sp.s0 + sp.L, q1, q2, p1, p2 });
-    for (const p of sp.ld.partials || []) if (some(p.q1, p.q2, p.p1, p.p2)) dist.push({ a: sp.s0 + p.a, b: sp.s0 + p.b, q1: p.q1, q2: p.q2, p1: p.p1, p2: p.p2 });
-  }
-  // a full-length load that is the same on neighboring members is drawn as one block
-  dist.sort((p, q) => p.a - q.a);
-  const merged = [], same = (u, v) => Math.abs(u - v) < 1e-9 * Math.max(1, Math.abs(u), Math.abs(v));
-  // one load continues another: it starts at the other's end value and has the same slope (q and p)
-  const slope = (o, k) => (o[k + '2'] - o[k + '1']) / (o.b - o.a), continues = (m, d) => ['q', 'p'].every(k => same(m[k + '2'], d[k + '1']) && same(slope(m, k), slope(d, k)));
-  for (const d of dist) {
-    const prev = merged.find(m => Math.abs(m.b - d.a) < 1e-9 && continues(m, d));
-    if (prev) Object.assign(prev, { b: d.b, q2: d.q2, p2: d.p2 }); else merged.push({ ...d });
-  }
-  const levels = [];
-  for (const d of merged) { let l = 0; while ((levels[l] || []).some(o => o.a < d.b - 1e-9 && d.a < o.b - 1e-9)) l++; (levels[l] = levels[l] || []).push(d); d.level = l; }
-  const nLev = levels.length, LH = 52, blockH = 30;
-  const pointsAt = [];
-  for (const sp of R.spans) for (const p of sp.ld.points || []) pointsAt.push({ s: sp.s0 + p.a, px: p.px, py: p.py, m: p.m });
-  for (const j of R.joints) {
-    const px = R.ch.c * j.P.fx + R.ch.s * j.P.fy, py = -R.ch.s * j.P.fx + R.ch.c * j.P.fy;
-    if (Math.hypot(px, py) > 1e-12 || Math.abs(j.P.mz) > 1e-12) pointsAt.push({ s: j.s, px, py, m: j.P.mz });
-  }
-  // point forces: their labels go in rows above the beam, so neighboring labels never overlap
-  const forces = pointsAt.filter(p => Math.hypot(p.px, p.py) > 1e-12).sort((a, b) => a.s - b.s), rowBoxes = [];
-  // left edge of a label of width w centered on x, moved in so the whole label stays inside the sketch
-  const RH0 = 18, labelLeft = (x, w) => Math.max(4, Math.min(BW - 4 - w, x - w / 2));
-  forces.forEach((p, n) => {
-    const F = Math.hypot(p.px, p.py), uy = p.py / F, ux = p.px / F, x = X(p.s);
-    const ang = Math.abs(uy) < 1 - 1e-9 ? ` @ ${fmt(Math.atan2(Math.abs(uy), Math.abs(ux)) * 180 / Math.PI, 1)}°` : '';
-    p.lab = `${forces.length > 1 ? `P${n + 1}` : 'P'} = ${fq('force', F)}${ang}${uy > 0 ? ' ↑' : ''}`;
-    // the label sits over the arrow's tail, which for a sloping force is off to the side, further the higher
-    // its row; its box is kept inside the sketch, and the first row where it overlaps no other label is used
-    const w = p.lab.length * 7.1 + 10, steep = Math.abs(uy) > 0.2;
-    const boxAt = r => { const tx = steep ? x - (uy <= 0 ? ux : -ux) * (60 + RH0 * r) / Math.abs(uy) : x; return labelLeft(tx, w); };
-    let r = 0;
-    while ((rowBoxes[r] || []).some(([a, b]) => a < boxAt(r) + w && boxAt(r) < b)) r++;
-    (rowBoxes[r] = rowBoxes[r] || []).push([boxAt(r), boxAt(r) + w]);
-    p.row = r; p.w = w;
-  });
-  const nRows = rowBoxes.length, RH = 18;
-  // equivalent loads of the distributed loads: W = area, at the area's centroid (rectangle + triangle)
-  const equiv = [];
-  if (opts.equiv) merged.forEach((d, n) => {
-    const { rect, tri } = equivParts(d.a, d.b, d.q1, d.q2);
-    if (Math.abs(rect.W) > 1e-12) equiv.push({ s: rect.x, W: rect.W, d, n });
-    if (Math.abs(tri.W) > 1e-12) equiv.push({ s: tri.x, W: tri.W, d, n });
-  });
-  const yb = 28 + Math.max(nLev * LH, nRows ? 74 + RH * (nRows - 1) : 0, 40) + (equiv.length ? 30 : 0), H = yb + 142;
-  let h = `<svg class="bs-svg bs-sketch" width="${BW}" height="${H}" viewBox="0 0 ${BW} ${H}" role="img" aria-label="Beam with its supports and loads">`;
-  const head = (x, y, dx, dy, col) => {
-    const L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, a = 9, b = 4.5; // as the moment arrowhead
-    return `<polygon points="${svgNum(x)},${svgNum(y)} ${svgNum(x - ux * a - uy * b)},${svgNum(y - uy * a + ux * b)} ${svgNum(x - ux * a + uy * b)},${svgNum(y - uy * a - ux * b)}" style="fill:${col}"/>`;
-  };
-  const arrow = (x1, y1, x2, y2, col, w = 1.4) => `<line x1="${svgNum(x1)}" y1="${svgNum(y1)}" x2="${svgNum(x2 - (x2 - x1) / (Math.hypot(x2 - x1, y2 - y1) || 1) * 6)}" y2="${svgNum(y2 - (y2 - y1) / (Math.hypot(x2 - x1, y2 - y1) || 1) * 6)}" style="stroke:${col};stroke-width:${w}"/>` + head(x2, y2, x2 - x1, y2 - y1, col);
-  const pill = (x, y, txt, anchor = 'middle') => `<text x="${svgNum(x)}" y="${svgNum(y)}" text-anchor="${anchor}" class="bs-ll">${txt}</text>`;
-  // distributed loads
-  const qMax = Math.max(1e-12, ...merged.flatMap(d => [Math.abs(d.q1), Math.abs(d.q2)]));
-  const distStart = h.length;
-  merged.forEach((d, n) => {
-    const base = yb - 6 - d.level * LH, xa = X(d.a), xb = X(d.b);
-    const w1 = Math.hypot(d.p1, d.q1), w2 = Math.hypot(d.p2, d.q2), wMax = Math.max(w1, w2), lin = Math.abs(w1 - w2) > 1e-12;
-    const hq = w => (lin ? 8 + (blockH - 8) * w / wMax : blockH);
-    // arrows along the load's direction: pointing at the beam when it acts down (or along the beam),
-    // from the beam outward when it acts up; screen y is down
-    const cnt = Math.max(2, Math.round((xb - xa) / 24)), tops = [];
-    for (let i = 0; i <= cnt; i++) {
-      const t = i / cnt, x = xa + (xb - xa) * t, p = d.p1 + (d.p2 - d.p1) * t, q = d.q1 + (d.q2 - d.q1) * t, W = Math.hypot(p, q), len = hq(W);
-      if (W < 1e-12) { tops.push(`${svgNum(x)},${svgNum(base)}`); continue; }
-      const ux = p / W, uy = -q / W;
-      if (uy >= -1e-9) { // down or along: head at the beam (just above it for a load along the beam)
-        const hy = Math.abs(uy) < 0.2 ? base - 10 : base, tx = x - ux * len, ty = hy - uy * len;
-        tops.push(`${svgNum(tx)},${svgNum(Math.min(ty, hy))}`);
-        h += arrow(tx, ty, x, hy, LC, 1.1);
-      } else {
-        const hx = x + ux * len, hy = base + uy * len;
-        tops.push(`${svgNum(hx)},${svgNum(hy)}`);
-        h += arrow(x, base, hx, hy, LC, 1.1);
-      }
-    }
-    h += `<polyline points="${tops.join(' ')}" style="fill:none;stroke:${LC};stroke-width:1.4"/>`;
-    const name = merged.length > 1 ? `w${n + 1}` : 'w';
-    const val = lin ? `${fmtN(toU('dist', w1))} → ${fmtN(toU('dist', w2))} ${unit('dist')}` : fq('dist', w1);
-    // a load at an angle to the beam: its parts across (⊥) and along (∥) the beam as well
-    const both = some(d.p1, d.p2) && some(d.q1, d.q2);
-    const parts = both ? lin ? ' (inclined)' : ` (⊥ ${fmtN(toU('dist', Math.abs(d.q1)))}, ∥ ${fmtN(toU('dist', Math.abs(d.p1)))})` : !some(d.q1, d.q2) ? ' along the beam' : '';
-    const up = (d.q1 > 0 || d.q2 > 0) && !both ? ' ↑' : '';
-    // the label at the block's middle, or at a quarter point when a point force is drawn there
-    const forceXs = forces.map(f => X(f.s)), clear = x => forceXs.every(fx => Math.abs(fx - x) > 80);
-    const lx = [0.5, 0.25, 0.75, 0.15, 0.85].map(t => xa + (xb - xa) * t).find(clear) ?? (xa + xb) / 2;
-    h += pill(lx, base - blockH - 8, `${name} = ${val}${parts}${up}`);
-  });
-  if (equiv.length) {
-    // the distributed loads faded, their equivalent point loads on top (labels in rows that do not overlap)
-    h = h.slice(0, distStart) + `<g opacity=".32">${h.slice(distStart)}</g>`;
-    const EC = 'var(--support)', ends = [];
-    for (const e of [...equiv].sort((a, b) => a.s - b.s)) {
-      const x = X(e.s), txt = fq('force', Math.abs(e.W)), w = txt.length * 7 + 10;
-      let r = 0; while (x - w / 2 < (ends[r] ?? -1e9)) r++; ends[r] = x + w / 2;
-      const top = yb - 6 - blockH - 22 - r * 16;
-      h += (e.W < 0 ? arrow(x, top, x, yb - 6, EC, 2) : arrow(x, yb - 6, x, top, EC, 2)) + `<text x="${svgNum(x)}" y="${svgNum(top - 5)}" text-anchor="middle" class="bs-ll" style="fill:${EC}">${txt}</text>`;
-    }
-  }
-  // point forces (head on the beam; an upward force is drawn from the beam up) and moments
-  let nM = 0;
-  const nMs = pointsAt.filter(p => Math.abs(p.m) > 1e-12).length;
-  for (const p of forces) {
-    // the arrow runs between the top of the beam and its label's row (row 0 is the lowest)
-    const x = X(p.s), F = Math.hypot(p.px, p.py), ux = p.px / F, uy = p.py / F;
-    const ly = 22 + RH * (nRows - 1 - p.row) + 4, end = ly + 6, dy = yb - 6 - end;
-    // a sloping arrow near an end is shortened so its tail stays inside the sketch (its label stays in its row)
-    const dirx = uy <= 0 ? ux : -ux, room = dirx > 1e-9 ? x - 6 : dirx < -1e-9 ? BW - 6 - x : Infinity;
-    const len = Math.min(Math.abs(uy) > 0.2 ? dy / Math.abs(uy) : 60, room / Math.abs(dirx || 1)), tx = x - dirx * len;
-    const ty = Math.abs(uy) > 0.2 ? yb - 6 - len * Math.abs(uy) : yb - 6;
-    // over the tail, but kept inside the sketch (a sloping load near an end has its tail past the edge)
-    const lx = labelLeft(Math.abs(uy) > 0.2 ? tx : x, p.w);
-    h += (uy <= 0 ? arrow(tx, ty, x, yb - 6, LC, 2) : arrow(x, yb - 6, tx, ty, LC, 2)) + pill(lx, Math.abs(uy) > 0.2 ? ly : yb - 14, p.lab, 'start');
-  }
-  for (const p of [...pointsAt].sort((a, b) => a.s - b.s)) {
-    const x = X(p.s);
-    if (Math.abs(p.m) > 1e-12) {
-      nM++;
-      // three quarters of a circle round the point; screen angles grow clockwise (y is down)
-      const r = MOMENT_FULL, ccw = p.m > 0, f0 = ccw ? Math.PI * 0.25 : Math.PI * 0.75, f1 = ccw ? f0 - Math.PI * 1.5 : f0 + Math.PI * 1.5; // as a moment reaction
-      const sx = x + r * Math.cos(f0), sy = yb + r * Math.sin(f0), ex = x + r * Math.cos(f1), ey = yb + r * Math.sin(f1);
-      h += `<path d="M ${svgNum(sx)} ${svgNum(sy)} A ${r} ${r} 0 1 ${ccw ? 0 : 1} ${svgNum(ex)} ${svgNum(ey)}" style="fill:none;stroke:${LC};stroke-width:1.8"/>`;
-      h += ccw ? head(ex, ey, Math.sin(f1), -Math.cos(f1), LC) : head(ex, ey, -Math.sin(f1), Math.cos(f1), LC);
-      // its label below the beam, clear of the loads above it; above it when a support is drawn below the node
-      const atSupport = R.joints.some(j => j.supported && Math.abs(j.s - p.s) < 1e-9), mt = `${nMs > 1 ? `M${nM}` : 'M'} = ${fq('moment', Math.abs(p.m))} ${ccw ? '↺' : '↻'}`;
-      h += atSupport ? pill(x - r - 4, yb - r - 4, mt, 'end') : pill(x, yb + r + 18, mt, x < x0 + 70 ? 'start' : x > xL - 70 ? 'end' : 'middle');
-    }
-  }
-  // the beam
-  h += `<rect x="${svgNum(x0)}" y="${yb - 4}" width="${svgNum(xL - x0)}" height="8" rx="1" class="bs-beam"/>`;
-  for (const sp of R.spans) {
-    if (sp.hingeI) h += `<circle cx="${svgNum(X(sp.s0) + 9)}" cy="${yb}" r="5" class="bs-hinge"/>`;
-    if (sp.hingeJ) h += `<circle cx="${svgNum(X(sp.s0 + sp.L) - 9)}" cy="${yb}" r="5" class="bs-hinge"/>`;
-  }
-  // supports: pin, roller, fixed, spring (an added one is dashed); in the frame, the members joining it
-  const ground = (x1, x2, yy, dash) => {
-    let o = `<line x1="${svgNum(x1)}" y1="${yy}" x2="${svgNum(x2)}" y2="${yy}" class="bs-sup"${dash}/>`;
-    for (let k = x1 + 4; k <= x2; k += 6) o += `<line x1="${svgNum(k)}" y1="${yy + 1}" x2="${svgNum(k - 6)}" y2="${yy + 7}" class="bs-hatch"/>`;
-    return o;
-  };
-  const ys = yb + 4, badgeXs = [];
-  for (const j of R.joints) {
-    const x = X(j.s), r = j.restraint, dash = j.added ? ' stroke-dasharray="4 3"' : '';
-    if (!j.supported) { if (!(R.mode === 'frame' && j.joins)) h += `<circle cx="${svgNum(x)}" cy="${yb}" r="2.6" style="fill:var(--sheet)"/>`; }
-    else if (r.rot === 'fixed' && (j.s < 1e-9 || j.s > R.L - 1e-9)) {
-      const side = j.s < 1e-9 ? -1 : 1, wx = x + side * 1;
-      h += `<line x1="${svgNum(wx)}" y1="${yb - 26}" x2="${svgNum(wx)}" y2="${yb + 26}" class="bs-sup" style="stroke-width:2.2"${dash}/>`;
-      for (let k = -24; k <= 26; k += 6) h += `<line x1="${svgNum(wx)}" y1="${yb + k}" x2="${svgNum(wx + side * 7)}" y2="${yb + k - 6}" class="bs-hatch"/>`;
-    } else if (r.rot === 'fixed') {
-      h += `<rect x="${svgNum(x - 11)}" y="${ys}" width="22" height="18" class="bs-supf"${dash}/>` + ground(x - 18, x + 18, ys + 18, dash);
-    } else if (r.across) {
-      // a pin holds two directions; a roller holds one, drawn turned to that direction when it is not
-      // square to the beam (a roller that holds vertically under a sloping beam)
-      const t = 18, w = 13, pin = r.n >= 2, spring = (pin ? [r.across, r.along] : [r.across]).includes('spring');
-      let g = `<polygon points="${svgNum(x)},${ys} ${svgNum(x - w)},${ys + t} ${svgNum(x + w)},${ys + t}" class="bs-supf"${dash}/>`;
-      if (spring) {
-        let zz = `${svgNum(x)},${ys + t}`; for (let k = 1; k <= 6; k++) zz += ` ${svgNum(x + (k % 2 ? 6 : -6))},${ys + t + k * 3}`; zz += ` ${svgNum(x)},${ys + t + 21}`;
-        g += `<polyline points="${zz}" class="bs-sup" style="fill:none"/>` + ground(x - 16, x + 16, ys + t + 21, dash);
-      } else if (pin) g += ground(x - 18, x + 18, ys + t + 1, dash);
-      else g += `<circle cx="${svgNum(x - 6.5)}" cy="${ys + t + 4.5}" r="3.8" class="bs-supf"/><circle cx="${svgNum(x + 6.5)}" cy="${ys + t + 4.5}" r="3.8" class="bs-supf"/>` + ground(x - 18, x + 18, ys + t + 9, dash);
-      h += r.tilt ? `<g transform="rotate(${svgNum(-r.tilt * 180 / Math.PI)} ${svgNum(x)} ${yb})">${g}</g>` : g;
-    } else if (r.along) h += `<rect x="${svgNum(x - 9)}" y="${ys}" width="18" height="11" class="bs-supf"${dash}/><text x="${svgNum(x)}" y="${ys + 26}" text-anchor="middle" class="bs-ax">along only</text>`;
-    if (r.rot && r.rot !== 'fixed') h += `<text x="${svgNum(x + 16)}" y="${yb - 10}" class="bs-ax">k<tspan baseline-shift="sub" font-size="9">θ</tspan></text>`;
-    // node badge; beside the node when a reaction across the beam is drawn below it: on the left, or on the
-    // right when the left would land on a neighboring node's badge (nodes close together)
-    const by = yb + 58, acrossR = (j.supported || (R.mode === 'frame' && j.joins)) && Math.abs(-R.ch.s * j.fx + R.ch.c * j.fy) > 1e-9;
-    const clear = c => badgeXs.every(p => Math.abs(p - c) >= 21) && R.joints.every(o => o === j || Math.abs(X(o.s) - c) >= 21);
-    const bx = acrossR ? [x - 20, x + 20].find(clear) ?? x - 20 : x;
-    badgeXs.push(bx);
-    h += `<circle cx="${svgNum(bx)}" cy="${by}" r="10" class="bs-badge${j.added ? ' added' : ''}"/><text x="${svgNum(bx)}" y="${by + 4}" text-anchor="middle" class="bs-bt">${j.id}</text>`;
-  }
-  // the forces on the beam from outside it, in green with their values: the reactions at its supports, and
-  // in the whole frame also what the joining members put on it. Across the beam (up or down), along it,
-  // and the moment. (Applied loads are red.)
-  {
-    const FC = 'var(--support)', perp = (fx, fy) => -R.ch.s * fx + R.ch.c * fy, par = (fx, fy) => R.ch.c * fx + R.ch.s * fy, h0 = h.length;
-    const tag = (x, y, txt, anchor) => `<text x="${svgNum(x)}" y="${svgNum(y)}" text-anchor="${anchor}" class="bs-ll" style="fill:${FC}">${txt}</text>`;
-    for (const j of R.joints) {
-      if (!j.supported && !(R.mode === 'frame' && j.joins)) continue;
-      const V = perp(j.fx, j.fy), Hh = par(j.fx, j.fy), Mm = j.mz, xn = X(j.s);
-      const inward = j.s < R.L / 2 ? 1 : -1, anchor = inward > 0 ? 'start' : 'end';
-      // across the beam: always below the node, on the line through it (under the support symbol), pointing
-      // up for an upward reaction and down for a downward one; the node's badge moves aside to make room
-      if (Math.abs(V) > 1e-9) {
-        const near = j.supported ? yb + 46 : yb + 8, far = yb + 88;
-        h += V > 0 ? arrow(xn, far, xn, near, FC, 2) + reactTick(xn, far, xn, near, FC) : arrow(xn, near, xn, far, FC, 2) + reactTick(xn, near, xn, far, FC);
-        const vt = `${fq('force', Math.abs(V))}${V > 0 ? ' ↑' : ' ↓'}`, fits = xn + 7 + vt.length * 7 < BW - 4; // left of the arrow near the right edge
-        h += tag(fits ? xn + 7 : xn - 7, far - 2, vt, fits ? 'start' : 'end');
-      }
-      // along the beam: in line with it, on the left of the node; with Display ▾ "Put Rx on the side free
-      // of members", on the right at the beam's right end when the sketch has room there. Pointing the way it acts.
-      if (Math.abs(Hh) > 1e-6) {
-        // on the right the arrow is shortened to the sketch's right margin (it needs at least 18 px)
-        const mo = Math.abs(Mm) > 1e-9, aR = mo ? 26 : 4, bR = Math.min(aR + 36, BW - xn - 4);
-        const side = displayOpts().rxFreeSide && j.s > 1e-9 && j.s >= R.L - 1e-9 && bR - aR >= 18 ? 1 : -1;
-        const a = side > 0 ? aR : mo ? 26 : 8, b = side > 0 ? bR : a + 36, y = yb;
-        const n1 = xn + side * a, f1 = xn + side * b, toward = (side < 0) === (Hh > 0), [t0, t1] = toward ? [f1, n1] : [n1, f1];
-        const txt = `${fq('force', Math.abs(Hh))} ${Hh > 0 ? '→' : '←'}`, w = txt.length * 7 + 4;
-        // the value sits above the arrow, kept inside the sketch
-        const lx = side < 0 ? Math.max(n1, w) : Math.min(n1, BW - w), ly = y - 9;
-        h += arrow(t0, y, t1, y, FC, 2) + reactTick(t0, y, t1, y, FC) + tag(lx, ly, txt, side < 0 ? 'end' : 'start');
-      }
-      if (Math.abs(Mm) > 1e-9) { // three quarters of a circle round the node; screen angles grow clockwise
-        const r = MOMENT_FULL, ccw = Mm > 0, f0 = ccw ? Math.PI * 0.25 : Math.PI * 0.75, f1 = ccw ? f0 - Math.PI * 1.5 : f0 + Math.PI * 1.5; // as an applied moment
-        const ex = xn + r * Math.cos(f1), ey = yb + r * Math.sin(f1);
-        h += `<path d="M ${svgNum(xn + r * Math.cos(f0))} ${svgNum(yb + r * Math.sin(f0))} A ${r} ${r} 0 1 ${ccw ? 0 : 1} ${svgNum(ex)} ${svgNum(ey)}" style="fill:none;stroke:${FC};stroke-width:2"/>`;
-        h += (ccw ? head(ex, ey, Math.sin(f1), -Math.cos(f1), FC) : head(ex, ey, -Math.sin(f1), Math.cos(f1), FC)) + reactArcTick(xn, yb, r, f1, ccw, FC);
-        h += tag(xn + inward * (r + 6), yb - r - 4, `${fq('moment', Math.abs(Mm))} ${ccw ? '↺' : '↻'}`, anchor);
-      }
-    }
-    // a thin halo under the reaction arrows and arcs (as in the frame view)
-    const rh = h.slice(h0);
-    h = h.slice(0, h0) + haloSVG(rh, 'var(--sheet)', 2.5) + rh;
-  }
-  // measured x axis (no separate dimension lines: the axis gives every distance from the left end)
-  const ya = yb + 96, ticks = [[0, 'node'], [R.L, 'node'], ...R.joints.map(j => [j.s, 'node']), ...pointsAt.map(p => [p.s, 'load']),
-    ...merged.flatMap(d => [[d.a, 'load'], [d.b, 'load']]), ...equiv.map(e => [e.s, 'equiv'])];
-  h += beamAxisSVG(R, ticks, ya);
-  return h + `<line class="bs-cur" x1="0" y1="14" x2="0" y2="${ya}" visibility="hidden"/></svg>`;
-}
-function beamCaseOptions() {
-  const m = st.model;
-  return m.cases.map(c => [c.id, c.name]).concat(m.combos.map(c => ['c' + c.id, c.name]));
-}
-// support type in words, for the reactions table
-function beamSupportName(j) {
-  const r = j.restraint;
-  if (!j.supported) return 'joint (frame)';
-  const t = r.rot === 'fixed' ? 'Fixed' : r.n >= 2 ? 'Pin' : r.across ? `Roller${r.tilt ? ` (at ${fmt(Math.abs(r.tilt) * 180 / Math.PI, 1)}° to the beam's normal)` : ''}` : r.along ? 'Guide (along the beam)' : 'Rotational restraint';
-  const sp = [r.across, r.along, r.rot].includes('spring') ? ' with spring' : '';
-  return t + sp + (j.added ? ' (added)' : '');
-}
-// limit stress f (MPa) a steel is checked against, from its name's grade: S355 → 355, A992 / A572 Gr 50 → 345,
-// A36 → 250; a steel with no grade in its name gets 250 (the lowest common grade); other materials none
-// A steel material's Fy (MPa), for the beam solver's limit stress and the steel check: its own (Materials ▸ Fy), else a
-// grade named whole in its name, else 36 ksi, the lowest of the usual structural grades. Only these are read: EN 10025
-// S235 to S460; ASTM A36, A53 (Gr B 35 ksi, Gr A 30), A500 (Gr C 46 ksi, else Gr B's 42: its round sizes'), A572 and A913 (Gr
-// 50, or 65), A992, A1085 and A588 (50 ksi); JIS SS400 (235: 16 to 40 mm thick); stainless 205 (0.2% proof). (Any "S"
-// and three digits passed for a grade: SS400 read 400, its tensile strength, and "Stainless 316" 316.)
-function defaultLimitStress(mat) {
-  if (!mat || mat.kind !== 'steel') return null;
-  if (mat.Fy > 0) return mat.Fy; // set under Materials; otherwise read from the name
-  const n = mat.name || '', ksi = v => v * 6.894757293, gr = l => new RegExp(`(?:Gr\\.?|Grade)\\s*${l}\\b`, 'i');
-  const en = /(?:^|[^A-Za-z0-9])S\s?(235|275|355|420|460)(?!\d)/.exec(n);
-  if (en) return +en[1];
-  if (/\bSS\s?400\b/i.test(n)) return 235;
-  if (/stainless|inox/i.test(n)) return 205;
-  if (/A\s?572|A\s?913/i.test(n) && gr(65).test(n)) return ksi(65);
-  if (/A\s?992|A\s?572|A\s?913|A\s?1085|A\s?588/i.test(n) || gr(50).test(n)) return ksi(50);
-  if (/A\s?500/i.test(n)) return gr('C').test(n) ? ksi(46) : ksi(42); // (no grade: B's, the lower)
-  if (/A\s?53\b/i.test(n)) return gr('A').test(n) ? ksi(30) : ksi(35);
-  return ksi(36); // (A36, and any other name)
-}
-// Design checks for the beam: deflection span by span against span/limit (an overhang against twice its length,
-// as is usual for cantilevers), normal stress |N|/A + |M|·c/I against a limit stress f, and shear stress against
-// f/√3 (von Mises), with the shear formula that suits the section. Not tied to a design code: f is the
-// allowable or design strength the user chooses. Reinforced concrete is left to a code check (stress in a cracked
-// section is not M·c/I), so only its deflection is checked.
-function beamChecksHTML(R, ch, mats) {
-  const m = st.model, bc = { defl: 360, ...(m.beamChecks || {}) }, uS = unit('stress'), uD = unit('disp');
-  const concrete = mats.some(x => x.kind === 'concrete');
-  const fDef = defaultLimitStress(mats[0]), f = bc.f > 0 ? bc.f : fDef; // MPa
-  const row = (what, val, lim, u, note) => {
-    const ok = u <= 1 + 1e-9, pct = `${fmt(u * 100, 0)}%`;
-    return `<tr><td class="l">${what}${note ? `<div class="bs-dim2">${note}</div>` : ''}</td><td>${val}</td><td>${lim}</td><td><b style="color:${ok ? 'var(--support)' : 'var(--danger)'}">${pct} ${ok ? '✓' : '✗'}</b></td></tr>`;
-  };
-  // deflection: spans between the points that hold the beam across (supports; in the frame also the joints)
-  const holds = R.joints.filter(j => j.supported || (R.mode === 'frame' && j.joins)).map(j => j.s);
-  const regions = [];
-  if (holds.length) {
-    if (holds[0] > 1e-9) regions.push({ a: 0, b: holds[0], cant: true, root: holds[0] });
-    for (let k = 0; k + 1 < holds.length; k++) regions.push({ a: holds[k], b: holds[k + 1] });
-    if (holds.at(-1) < R.L - 1e-9) regions.push({ a: holds.at(-1), b: R.L, cant: true, root: holds.at(-1) });
-  }
-  const vAt = s => beamAt(R, 'v', s), rows = [];
-  for (const g of regions) {
-    // deflection relative to the span's ends (or, for an overhang, to its root), so a support that moves (a
-    // joint in the frame) does not count as deflection of the span
-    const va = vAt(g.a), vb = vAt(g.b);
-    let worst = { d: 0, s: g.a };
-    for (const p of R.pts) {
-      if (p.s < g.a - 1e-9 || p.s > g.b + 1e-9) continue;
-      const base = g.cant ? vAt(g.root) : va + (vb - va) * (p.s - g.a) / (g.b - g.a), d = Math.abs(p.v - base);
-      if (d > worst.d) worst = { d, s: p.s };
-    }
-    const Lchk = g.cant ? 2 * (g.b - g.a) : g.b - g.a, allow = Lchk / bc.defl;
-    const where = `${g.cant ? 'overhang' : 'span'} ${fmt(toU('len', g.a), 2)}–${fmt(toU('len', g.b), 2)} ${unit('len')}`;
-    rows.push(row(`Deflection, ${where}`, `${fmtN(toU('disp', worst.d))} ${uD}${worst.d > 1e-12 ? ` <span class="bs-dim2">(L/${Math.round(Lchk / worst.d)})</span>` : ''}`,
-      `${fmtN(toU('disp', allow))} ${uD} <span class="bs-dim2">(L/${fmt(bc.defl, 0)}${g.cant ? ', L = 2 × overhang' : ''})</span>`, worst.d / allow));
-  }
-  // stresses, from each member's own section
-  let sig = { v: 0, s: 0 }, tau = { v: 0, s: 0 }, tauNote = '';
-  if (!concrete && f > 0) {
-    const props = new Map(ch.members.map(o => { const sec = m.sections.find(x => x.id === o.mb.section); return [o.mb.id, sec ? { sec, p: sectionPropsOf(sec) } : null]; }));
-    for (const q of R.pts) {
-      const sp = props.get(q.mb); if (!sp) continue;
-      const { p, sec } = sp;
-      const s = (Math.abs(q.N) / p.A + Math.abs(q.M) * (p.c || p.h / 2) / p.I) / 1000; // kN/m² → MPa
-      if (s > sig.v) sig = { v: s, s: q.s };
-      const V = Math.abs(q.V), t = (sec.type === 'rectangle' ? 1.5 * V / p.A : sec.type === 'circle' ? 4 * V / (3 * p.A) : sec.type === 'ring' ? 2 * V / p.A : V / p.As) / 1000;
-      if (t > tau.v) { tau = { v: t, s: q.s }; tauNote = sectionWeak(sec) ? 'V / A<sub>s</sub>, turned 90°: the flanges' : { I: 'V / (d·t<sub>w</sub>), the web', box: 'V / (2·h·t), the webs', rectangle: '1.5·V / A, the peak', circle: '4·V / 3A, the peak', ring: '2·V / A, the peak' }[sec.type] || 'V / A<sub>s</sub>'; }
-    }
-    const at = s => `at x = ${fmt(toU('len', s), 2)} ${unit('len')}`;
-    rows.push(row('Normal stress |N|/A + |M|·c/I', `${fmtN(toU('stress', sig.v))} ${uS}`, `f = ${fmtN(toU('stress', f))} ${uS}`, sig.v / f, at(sig.s)));
-    rows.push(row('Shear stress', `${fmtN(toU('stress', tau.v))} ${uS}`, `f / √3 = ${fmtN(toU('stress', f / Math.sqrt(3)))} ${uS}`, tau.v / (f / Math.sqrt(3)), `${tauNote}, ${at(tau.s)}`));
-  }
-  const fShown = bc.f > 0 ? uv('stress', bc.f) : '';
-  const fHint = concrete ? 'reinforced concrete: stresses need a design-code check' : fDef ? `blank = ${fmtN(toU('stress', fDef))} from "${esc(mats[0].name)}"` : 'enter the allowable or design strength';
-  const all = rows.length ? `<div class="mxwrap"><table class="bs-table bs-checks"><thead><tr><th class="l">Check</th><th>Value</th><th>Limit</th><th>Utilization</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>` : '<p class="bs-foot">No span to check: nothing holds the beam across.</p>';
-  return `<section class="bs-sec" data-part="checks"><h3>Checks</h3>
-    <div class="bs-chk-in">
-      <label>Deflection limit: span / <input type="number" class="bs-in" data-bc="defl" min="1" step="10" value="${fmt(bc.defl, 0)}" aria-label="Deflection limit, span divided by"></label>
-      <label>Limit stress f <input type="number" class="bs-in" data-bc="f" min="0" step="any" value="${fShown}" placeholder="${fDef ? uv('stress', fDef) : ''}" aria-label="Limit stress f"> ${uS} <span class="bs-dim2">${fHint}</span></label>
-    </div>
-    ${all}
-    <p class="bs-foot">For the load case shown (factored loads). Not a design-code check: f is the allowable or design strength you choose, so use the one that matches your loads (service loads with an allowable stress, factored loads with a design strength). Shear is checked against f/√3 (von Mises). Deflection is measured from the line between the span's ends, so a support that moves is not counted.${concrete ? ' Stress checks are left out for reinforced concrete, where a cracked section needs a design-code check.' : ''}</p>
-  </section>`;
-}
-function beamHTML() {
-  const B = st.beam, ch = beamChain(B.ids);
-  B.R = null; B.charts = {};
-  if (ch.error) return `<p class="bs-err">${esc(ch.error)}</p>`;
-  let R;
-  try { R = beamSolve(ch, B.active, B.mode); } catch (e) {
-    const tip = B.mode === 'own' ? ' Choose <b>Plus a support where other members join</b> under Supports to put a support where the beam sits on other members, or <b>As part of the whole frame</b>.' : '';
-    return `<p class="bs-err">Cannot solve this beam: ${esc(e.message)}${tip}</p>`;
-  }
-  B.R = R;
-  const m = st.model, Qs = beamQuantities(), at = s => `at x = ${fmt(toU('len', s), 2)} ${unit('len')}`;
-  const ext = (get, pick) => { let best = null; for (const p of R.pts) { const v = get(p); if (v != null && (best == null || pick(v, best.v))) best = { v, s: p.s }; } return best; };
-  const [Nq, Vq, Mq, Dq] = Qs;
-  const vMax = ext(p => Math.abs(Vq.get(p)), (a, b) => a > b), mPos = ext(Mq.get, (a, b) => a > b), mNeg = ext(Mq.get, (a, b) => a < b);
-  const dMax = ext(Dq.get, (a, b) => Math.abs(a) > Math.abs(b)), nMax = ext(Nq.get, (a, b) => Math.abs(a) > Math.abs(b));
-  const sMax = ext(p => p.sig, (a, b) => a > b);
-  const hasN = Math.abs(toU('force', nMax.v)) >= 0.005; // an axial force that shows as at least 0.01 (not rounding residue)
-  // deflection ratio: the span between the supports either side of the largest deflection
-  // (for an overhang, twice its length, as is usual for cantilevers)
-  const sup = R.joints.filter(j => j.supported).map(j => j.s);
-  let ratio = '';
-  if (Math.abs(dMax.v) > 1e-12 && sup.length) {
-    const left = sup.filter(s => s <= dMax.s + 1e-9).pop(), right = sup.find(s => s >= dMax.s - 1e-9);
-    const span = left != null && right != null && right - left > 1e-9 ? right - left : 2 * (left != null ? R.L - left : right);
-    const d = Math.abs(fromU('disp', dMax.v));
-    if (span > 0 && d > 0) ratio = `L/${Math.round(span / d)}${left == null || right == null ? ' (cantilever, L = 2 × overhang)' : ''}`;
-  }
-  // beam data
-  const mbs = ch.members.map(o => o.mb), uniq = a => [...new Set(a)];
-  const secs = uniq(mbs.map(mb => mb.section)).map(id => m.sections.find(s => s.id === id)).filter(Boolean);
-  const mats = uniq(mbs.map(mb => mb.material)).map(id => m.materials.find(s => s.id === id)).filter(Boolean);
-  const secProps = secs.map(s => ({ s, p: sectionPropsOf(s) }));
-  const caseName = (beamCaseOptions().find(o => String(o[0]) === String(B.active)) || [, ''])[1];
-  const dataRow = (k, v) => `<div class="bs-dk">${k}</div><div class="bs-dv">${v}</div>`;
-  const sectionText = secProps.map(({ s, p }) => `${esc(s.name)} <span class="bs-dim2">A = ${hn(toU('area', p.A * 1e6), 1)} ${unit('area')}, I = ${hn(toU('inertia', p.I * 1e12), 1)} ${unit('inertia')}</span>`).join('<br>');
-  const matText = mats.map(x => `${esc(x.name)} <span class="bs-dim2">E = ${fq('stress', x.E)}</span>`).join('<br>');
-  const card = (cls, label, value, where) => `<div class="bs-card ${cls}"><div class="bs-k">${label}</div><div class="bs-v">${value}</div><div class="bs-w">${where || '&nbsp;'}</div></div>`;
-  const notes = [];
-  if (R.mode === 'own') notes.push('Cut out of the frame and held only by the supports at its own nodes; members joining it carry nothing to or from it.');
-  if (R.mode === 'joints') notes.push(R.added.length ? `Cut out of the frame, with a roller across the beam (dashed) added at node${R.added.length > 1 ? 's' : ''} ${R.added.join(', ')}, where other members join. Supports in the model are kept.` : 'Cut out of the frame. No other member joins it, so only its own supports hold it.');
-  if (R.mode === 'frame') notes.push('Results of the whole frame: the members joining the beam take part, so moments and deflections include frame action. At a node where members join, the green arrows are what the rest of the frame (supports and joining members together) puts on the beam.');
-  if (R.heldAt != null) notes.push(`No support holds the beam along its length, so node ${R.heldAt} is taken as a pin, as beam calculators do.`);
-  let h = `<section class="bs-sec bs-top" data-part="data">
-    <div class="bs-data">
-      ${dataRow('Beam', `${mbs.length > 1 ? `Members ${mbs.map(x => x.id).join(', ')}` : `Member ${mbs[0].id}`} · nodes ${ch.nodes.join(' – ')}`)}
-      ${dataRow('Length', `${fLen(R.L)}${R.joints.length > 2 ? ` <span class="bs-dim2">(${R.joints.slice(1).map((j, k) => fmt(toU('len', j.s - R.joints[k].s), 2)).join(' + ')})</span>` : ''}`)}
-      ${dataRow(secs.length > 1 ? 'Sections' : 'Section', sectionText || '—')}
-      ${dataRow(mats.length > 1 ? 'Materials' : 'Material', matText || '—')}
-      ${dataRow('Load case', `${esc(caseName)} <span class="bs-dim2">(factored)</span>`)}
-      ${dataRow('Supports', `${esc(BEAM_MODES[R.mode])}<div class="bs-note">${notes.join(' ')}</div>`)}
-    </div>
-  </section>
-  <section class="bs-sec" data-part="sketch"><h3>Loading and supports</h3>${beamSketchSVG(R)}
-    <p class="bs-foot"><span style="color:var(--load);font-weight:600">Orange</span>: applied loads (factored). <span style="color:var(--support);font-weight:600">Green</span>: reactions${R.mode === 'frame' ? ', and the forces from the rest of the frame where members join' : ''}.</p></section>
-  <section class="bs-sec" data-part="summary"><h3>Results summary</h3><div class="bs-cards">
-    ${card('', 'Max shear |V|', `${qFmt(Vq, vMax.v)} <small>${unit('force')}</small>`, at(vMax.s))}
-    ${card(mPos.v > 1e-9 ? 'c-pos' : '', 'Max sagging moment', mPos.v > 1e-9 ? `${qFmt(Mq, mPos.v)} <small>${unit('moment')}</small>` : '—', mPos.v > 1e-9 ? at(mPos.s) : 'no sagging moment')}
-    ${card(mNeg.v < -1e-9 ? 'c-neg' : '', 'Max hogging moment', mNeg.v < -1e-9 ? `${qFmt(Mq, mNeg.v)} <small>${unit('moment')}</small>` : '—', mNeg.v < -1e-9 ? at(mNeg.s) : 'no hogging moment')}
-    ${card(dMax.v > 1e-12 ? 'c-pos' : dMax.v < -1e-12 ? 'c-neg' : '', 'Max deflection', `${qFmt(Dq, dMax.v)} <small>${unit('disp')}</small>`, `${at(dMax.s)}${ratio ? ` · ${ratio}` : ''}`)}
-    ${hasN ? card(nMax.v > 0 ? 'c-pos' : 'c-neg', 'Max axial force', `${qFmt(Nq, nMax.v)} <small>${unit('force')}</small>`, `${nMax.v > 0 ? 'tension' : 'compression'} ${at(nMax.s)}`) : ''}
-    ${sMax && sMax.v > 0 ? card('', 'Max bending stress', `${fmtN(toU('stress', sMax.v))} <small>${unit('stress')}</small>`, `σ = M·c / I ${at(sMax.s)}`) : ''}
-  </div></section>` + (designShown() ? beamChecksHTML(R, ch, mats) : ''); // (none on a phone)
-  // reactions (or, in the frame, the forces on the beam from supports and joining members)
-  const rows = R.joints.filter(j => j.supported || (R.mode === 'frame' && j.joins));
-  if (rows.length) {
-    const showM = rows.some(j => j.restraint.rot || (R.mode === 'frame' && j.joins));
-    const sumX = rows.reduce((a, j) => a + j.fx, 0), sumY = rows.reduce((a, j) => a + j.fy, 0);
-    h += `<section class="bs-sec" data-part="reactions"><h3>${R.mode === 'frame' ? 'Forces on the beam at supports and joints' : 'Support reactions'}</h3><div class="mxwrap"><table class="bs-table">
-      <thead><tr><th class="l">Node</th><th class="l">Type</th><th>Position [${unit('len')}]</th><th>R<sub>x</sub> [${unit('force')}]</th><th>R<sub>y</sub> [${unit('force')}]</th>${showM ? `<th>M [${unit('moment')}]</th>` : ''}</tr></thead><tbody>` +
-      rows.map(j => {
-        const nf = v => fmtN(toU('force', v)).replace(/^-/, '−'), nm = v => fmtN(toU('moment', v)).replace(/^-/, '−');
-        const line = (cls, node, type, f) => `<tr${cls ? ` class="${cls}"` : ''}><td class="l">${node}</td><td class="l">${type}</td><td>${node ? fmt(toU('len', j.s), 2) : ''}</td><td>${nf(f.fx)}</td><td>${nf(f.fy)}</td>${showM ? `<td>${j.restraint.rot || (R.mode === 'frame' && j.joins) ? nm(f.mz) : '—'}</td>` : ''}</tr>`;
-        const chip = `<span class="bs-chip">${j.id}</span>`;
-        // a support and joining members at the same node: the support's reaction, what the members
-        // give, and their total on the beam (which the sketch draws)
-        if (j.sup) return line('', chip, `Support reaction (${beamSupportName(j).toLowerCase()})`, j.sup) +
-          line('sub', '', 'From the joining members', { fx: j.fx - j.sup.fx, fy: j.fy - j.sup.fy, mz: j.mz - j.sup.mz }) +
-          line('tot', '', 'Total on the beam', j);
-        return line('', chip, `${beamSupportName(j)}${j.id === R.heldAt ? ' · held along the beam' : ''}`, j);
-      }).join('') +
-      `</tbody><tfoot><tr><td class="l" colspan="3">Sum</td><td>${fmtN(toU('force', sumX)).replace(/^-/, '−')}</td><td>${fmtN(toU('force', sumY)).replace(/^-/, '−')}</td>${showM ? '<td></td>' : ''}</tr></tfoot></table></div>
-      <p class="bs-foot">Global axes: R<sub>x</sub> positive to the right, R<sub>y</sub> positive upward, M positive counter-clockwise.</p></section>`;
-  }
-  // diagrams
-  const ex = (Q, k, pick) => { const vals = R.pts.map(Q.get); let best = 0; vals.forEach((v, i) => { if (pick(v, vals[best])) best = i; }); return { v: vals[best], s: R.pts[best].s }; };
-  h += `<section class="bs-sec" data-group="diagrams"><h3>Diagrams</h3>`;
-  for (const Q of Qs) {
-    if (Q.key === 'N' && !hasN) continue;
-    const hi = ex(Q, 0, (a, b) => a > b), lo = ex(Q, 0, (a, b) => a < b), loc = s => `${fmt(toU('len', s), 2)} ${unit('len')}`;
-    const [wHi, wLo] = Q.key === 'M' ? ['sagging', 'hogging'] : ['max', 'min'];
-    const chips = (hi.v > 1e-12 ? `<span class="bs-pos">${wHi} ${qFmt(Q, hi.v)} at ${loc(hi.s)}</span>` : '') + (lo.v < -1e-12 ? `<span class="bs-neg">${wLo} ${qFmt(Q, lo.v)} at ${loc(lo.s)}</span>` : '');
-    h += `<div class="bs-chart" data-part="diag${Q.key}"><div class="bs-ch"><span class="bs-ct">${Q.title} <i>${Q.sym}</i> <span class="bs-cu">[${unit(Q.q)}]</span></span><span class="bs-cn">${esc(Q.note)}</span><span class="bs-cx">${chips}</span></div>
-      <div class="bs-plot">${beamDiagramSVG(R, Q)}<div class="bs-tip" hidden></div></div></div>`;
-  }
-  h += `</section>`;
-  // values along the beam: at every node and every tenth of its length
-  const xs = [...new Set([...R.joints.map(j => +j.s.toFixed(9)), ...Array.from({ length: 11 }, (_, k) => +(R.L * k / 10).toFixed(9))])].sort((a, b) => a - b);
-  h += `<section class="bs-sec" data-part="values"><details><summary>Values along the beam</summary><div class="mxwrap"><table class="bs-table">
-    <thead><tr><th>x [${unit('len')}]</th>${hasN ? `<th>N [${unit('force')}]</th>` : ''}<th>V [${unit('force')}]</th><th>M [${unit('moment')}]</th><th>δ [${unit('disp')}]</th></tr></thead><tbody>` +
-    xs.map(s => {
-      const p = { N: beamAt(R, 'N', s), V: beamAt(R, 'V', s), M: beamAt(R, 'M', s), v: beamAt(R, 'v', s) }, nd = R.joints.find(j => Math.abs(j.s - s) < 1e-9);
-      return `<tr${nd ? ' class="hl"' : ''}><td>${fmt(toU('len', s), 3)}${nd ? ` <span class="bs-chip sm">${nd.id}</span>` : ''}</td>${hasN ? `<td>${qFmt(Nq, Nq.get(p))}</td>` : ''}<td>${qFmt(Vq, Vq.get(p))}</td><td>${qFmt(Mq, Mq.get(p))}</td><td>${qFmt(Dq, Dq.get(p))}</td></tr>`;
-    }).join('') +
-    `</tbody></table></div><p class="bs-foot">Rows marked with a node number are at nodes. At a point load the value just to its right is listed.</p></details></section>`;
-  return h;
-}
-/* ---------------- beam solver: hand calculations ---------------- */
-// The beam worked by hand, in display units: reactions from statics (with hinge equations), equivalent
-// loads, shear and moment equations by the method of sections, deflection by double integration and the
-// bending stress. Every number comes from the same loads as the analysis, and the results are checked
-// against it.
-const hBinom = (n, k) => { let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return r; };
-// polynomials in x as coefficient lists [c0, c1, c2, …]
-const Poly = {
-  add: (a, b) => Array.from({ length: Math.max(a.length, b.length) }, (_, i) => (a[i] || 0) + (b[i] || 0)),
-  scale: (a, k) => a.map(v => v * k),
-  pow: (a, n) => Array.from({ length: n + 1 }, (_, k) => hBinom(n, k) * (-a) ** (n - k)), // (x − a)ⁿ expanded
-  at: (p, x) => p.reduce((s, c, i) => s + c * x ** i, 0),
-  der: p => p.slice(1).map((c, i) => c * (i + 1)),
-  int: p => [0, ...p.map((c, i) => c / (i + 1))],
-};
-// a number as written in the calculations: up to 3 decimals; very small or large ones in powers of ten
-function hn(v, d = 3) {
-  if (!Number.isFinite(v)) return '—';
-  const a = Math.abs(v);
-  if (a < 1e-12) return '0';
-  if (a < 5e-4 || a >= 1e7) {
-    const e = Math.floor(Math.log10(a)), m = +(v / 10 ** e).toFixed(3);
-    return `${String(m).replace('-', '−')}×10<sup>${String(e).replace('-', '−')}</sup>`;
-  }
-  return String(+v.toFixed(d)).replace('-', '−');
-}
-const hx = '<i>x</i>';
-const hShift = a => (Math.abs(a) < 1e-9 ? hx : `(${hx} − ${hn(a)})`);
-// one term of a sum: " + 12.5·body", or the leading term without its plus sign
-function hTerm(v, body = '', first = false) {
-  const mag = hn(Math.abs(v)), core = body ? (mag === '1' ? body : `${mag}${body}`) : mag;
-  return first ? `${v < 0 ? '−' : ''}${core}` : ` ${v < 0 ? '−' : '+'} ${core}`;
-}
-function hPoly(p, v = hx) {
-  const big = Math.max(1e-30, ...p.map(Math.abs)), out = [];
-  p.forEach((c, i) => {
-    if (Math.abs(c) <= big * 1e-10 || Math.abs(c) < 1e-12) return;
-    out.push(hTerm(c, i === 0 ? '' : i === 1 ? v : `${v}<sup>${i}</sup>`, !out.length));
-  });
-  return out.length ? out.join('') : '0';
-}
-const hsub = (s, n) => `${s}<sub>${n}</sub>`;
-// real roots of a polynomial (degree up to 3 here) inside (a, b): sampled sign changes, then bisection
-function hRoots(p, a, b) {
-  const f = x => Poly.at(p, x), out = [], n = 200;
-  if (p.every(c => Math.abs(c) < 1e-12)) return out;
-  let x0 = a, f0 = f(a);
-  for (let k = 1; k <= n; k++) {
-    const x1 = a + (b - a) * k / n, f1 = f(x1);
-    if (f0 === 0 && k > 1) out.push(x0);
-    else if (f0 * f1 < 0) { let lo = x0, hi = x1; for (let it = 0; it < 60; it++) { const m = (lo + hi) / 2; if (f(lo) * f(m) <= 0) hi = m; else lo = m; } out.push((lo + hi) / 2); }
-    x0 = x1; f0 = f1;
-  }
-  return out.filter(x => x > a + (b - a) * 1e-6 && x < b - (b - a) * 1e-6);
-}
-// least squares for a small dense system (normal equations, then elimination with pivoting); null if singular
-function hSolve(A, b) {
-  const n = A[0] ? A[0].length : 0;
-  if (!n) return [];
-  const N = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => A.reduce((s, r) => s + r[i] * r[j], 0)));
-  const y = Array.from({ length: n }, (_, i) => A.reduce((s, r, k) => s + r[i] * b[k], 0));
-  const scale = Math.max(...N.map((r, i) => Math.abs(r[i]))) || 1;
-  for (let c = 0; c < n; c++) {
-    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(N[r][c]) > Math.abs(N[p][c])) p = r;
-    if (Math.abs(N[p][c]) < scale * 1e-13) return null;
-    [N[c], N[p]] = [N[p], N[c]]; [y[c], y[p]] = [y[p], y[c]];
-    for (let r = 0; r < n; r++) if (r !== c) { const f = N[r][c] / N[c][c]; for (let k = c; k < n; k++) N[r][k] -= f * N[c][k]; y[r] -= f * y[c]; }
-  }
-  return y.map((v, i) => v / N[i][i]);
-}
-// rank of a set of rows (Gram-Schmidt), to keep only independent equations
-function hIndependent(rows) {
-  const basis = [], keep = [];
-  rows.forEach((r, i) => {
-    let v = r.slice();
-    for (const q of basis) { const d = v.reduce((s, x, k) => s + x * q[k], 0); v = v.map((x, k) => x - d * q[k]); }
-    const nrm = Math.hypot(...v), ref = Math.hypot(...r) || 1;
-    if (nrm > ref * 1e-9) { basis.push(v.map(x => x / nrm)); keep.push(i); }
-  });
-  return keep;
-}
-
-// the loads on the beam as the sketch shows them (SI, beam axes): distributed loads merged and in order,
-// and point forces / moments; names w1…, P1…, M1… follow the same order as the sketch
-function beamLoadsList(R) {
-  const dist = [], some = (...v) => v.some(x => Math.abs(x) > 1e-12);
-  for (const sp of R.spans) {
-    const { q1, q2, p1, p2 } = sp.ld;
-    if (some(q1, q2, p1, p2)) dist.push({ a: sp.s0, b: sp.s0 + sp.L, q1, q2, p1, p2 });
-    for (const p of sp.ld.partials || []) if (some(p.q1, p.q2, p.p1, p.p2)) dist.push({ a: sp.s0 + p.a, b: sp.s0 + p.b, q1: p.q1, q2: p.q2, p1: p.p1, p2: p.p2 });
-  }
-  dist.sort((p, q) => p.a - q.a);
-  const merged = [], same = (u, v) => Math.abs(u - v) < 1e-9 * Math.max(1, Math.abs(u), Math.abs(v));
-  // one load continues another: it starts at the other's end value and has the same slope (q and p)
-  const slope = (o, k) => (o[k + '2'] - o[k + '1']) / (o.b - o.a), continues = (m, d) => ['q', 'p'].every(k => same(m[k + '2'], d[k + '1']) && same(slope(m, k), slope(d, k)));
-  for (const d of dist) {
-    const prev = merged.find(m => Math.abs(m.b - d.a) < 1e-9 && continues(m, d));
-    if (prev) Object.assign(prev, { b: d.b, q2: d.q2, p2: d.p2 }); else merged.push({ ...d });
-  }
-  const points = [];
-  for (const sp of R.spans) for (const p of sp.ld.points || []) points.push({ s: sp.s0 + p.a, px: p.px, py: p.py, m: p.m });
-  for (const j of R.joints) {
-    const px = R.ch.c * j.P.fx + R.ch.s * j.P.fy, py = -R.ch.s * j.P.fx + R.ch.c * j.P.fy;
-    if (Math.hypot(px, py) > 1e-12 || Math.abs(j.P.mz) > 1e-12) points.push({ s: j.s, px, py, m: j.P.mz });
-  }
-  return { dist: merged, points };
-}
-
-function beamHandHTML() {
-  const B = st.beam, ch = beamChain(B.ids);
-  B.R = null; B.charts = {};
-  if (ch.error) return `<p class="bs-err">${esc(ch.error)}</p>`;
-  let R;
-  try { R = beamSolve(ch, B.active, B.mode); } catch (e) { return `<p class="bs-err">Cannot solve this beam: ${esc(e.message)}</p>`; }
-  // one coherent set of units, so every equation balances as written: the force and length units shown, and the moment
-  // and distributed load units they make (kip and ft: kip-ft and kip/ft), whatever Units shows those in elsewhere.
-  // (Taken from Units as they were, kip-in moments with ft lengths gave M1 = −1000 kip-in for +1200.)
-  const sys = (st.unitCfg && st.unitCfg.sys) || 'SI', fk = unitRow('force')[0], lk = unitRow('len')[0];
-  const mRow = unitList('moment').find(c => c[0] === (sys === 'US' ? `${fk}-${lk}` : `${fk}${lk}`)), qRow = unitList('dist').find(c => c[0] === `${fk}/${lk}`);
-  const LF = toU('len', 1), FF = toU('force', 1), QF = qRow ? qRow[2] : FF / LF, MF = mRow ? mRow[2] : FF * LF;
-  const uL = unit('len'), uF = unit('force'), uQ = qRow ? qRow[0] : `${uF}/${uL}`, uM = mRow ? mRow[0] : `${uF}·${uL}`;
-  const c = R.ch.c, s = R.ch.s, perp = (fx, fy) => -s * fx + c * fy, par = (fx, fy) => c * fx + s * fy;
-  const Ltot = R.L * LF, eps = 1e-9 * Math.max(1, Ltot), m = st.model;
-  // ---- loads in display units ----
-  const LL = beamLoadsList(R);
-  const dls = LL.dist.map((d, k) => ({ name: LL.dist.length > 1 ? hsub('w', k + 1) : '<i>w</i>', a: d.a * LF, b: d.b * LF, q1: d.q1 * QF, q2: d.q2 * QF, p1: d.p1 * QF, p2: d.p2 * QF }));
-  for (const d of dls) { // equivalent load: rectangle + triangle
-    const Lw = d.b - d.a, ep = equivParts(d.a, d.b, d.q1, d.q2);
-    d.ep = ep; d.Wr = ep.rect.W; d.xr = ep.rect.x; d.Wt = ep.tri.W; d.xt = ep.tri.x;
-    d.W = d.Wr + d.Wt; d.xbar = Math.abs(d.W) > 1e-12 ? (d.Wr * d.xr + d.Wt * d.xt) / d.W : (d.a + d.b) / 2;
-    d.Pax = Lw * (d.p1 + d.p2) / 2; d.k = Lw > 0 ? (d.q2 - d.q1) / Lw : 0;
-  }
-  const fl = LL.points.filter(p => Math.hypot(p.px, p.py) > 1e-12).sort((a, b) => a.s - b.s);
-  const forces = fl.map((p, k) => ({ name: fl.length > 1 ? hsub('P', k + 1) : '<i>P</i>', x: p.s * LF, F: p.py * FF, H: p.px * FF }));
-  const cl = LL.points.filter(p => Math.abs(p.m) > 1e-12).sort((a, b) => a.s - b.s);
-  const couples = cl.map((p, k) => ({ name: cl.length > 1 ? hsub('M', `L${k + 1}`) : hsub('M', 'L'), x: p.s * LF, C: p.m * MF }));
-  // ---- reactions (forces on the beam at supports; in the frame, also from the members joining it) ----
-  const frame = R.mode === 'frame';
-  const supports = R.joints.filter(j => j.supported || (frame && j.joins)).map(j => ({
-    j, id: j.id, x: j.s * LF, V: perp(j.fx, j.fy) * FF, H: par(j.fx, j.fy) * FF, M: j.mz * MF, r: j.restraint,
-    fromFrame: frame && j.joins,
-  }));
-  const tilted = supports.some(q => q.r.tilt), springs = supports.some(q => [q.r.across, q.r.along, q.r.rot].includes('spring'));
-  const unknowns = [];
-  for (const q of supports) {
-    if (q.fromFrame) continue;
-    if (q.r.across) unknowns.push({ k: 'R', q, name: hsub('R', q.id), x: q.x, val: q.V });
-    if (q.r.rot) unknowns.push({ k: 'M', q, name: hsub('M', q.id), x: q.x, val: q.M });
-  }
-  const known = []; // forces on the beam known from the frame analysis
-  for (const q of supports) if (q.fromFrame) known.push(q);
-
-  let h = '';
-  const sec = (n, title, body) => `<section class="hc-sec" data-part="h${n}"><h3><span class="hc-n">${n}</span>${title}</h3>${body}</section>`;
-  const eq = (lhs, rhs = '0', note = '') => `<div class="hc-eq"><span class="hc-m">${lhs} = ${rhs}</span>${note ? `<span class="hc-note">${note}</span>` : ''}</div>`;
-  const res = (txt, ok = '') => `<div class="hc-res"><span class="hc-m">${txt}</span>${ok}</div>`;
-  const p = t => `<p class="hc-p">${t}</p>`;
-  const sumF = '<span class="hc-op">ΣF</span><sub>y</sub>', sumM = pt => `<span class="hc-op">ΣM</span><sub>${pt}</sub>`;
-
-  // ===== 1. Loads and equivalent loads =====
-  {
-    let b = p(`Sign convention: <i>x</i> runs from the left end (node ${ch.nodes[0]}) to the right end (node ${ch.nodes[ch.nodes.length - 1]}), in ${uL}. Forces across the beam are positive upward, moments positive counter-clockwise; in the diagrams, shear <i>V</i> is positive upward on the left of a cut and moment <i>M</i> is positive when sagging. Loads are factored for the chosen case.${st.model.pDelta || damOn() ? ' The beam solver is first-order, as these hand calculations are, though P-Delta is on for the frame (Settings ▸ Analysis): its results can be a little under the frame\'s where the beam carries axial force.' : ''}`);
-    const rows = [];
-    for (const f of forces) rows.push(`<tr><td class="l hc-m">${f.name}</td><td class="l">Point force</td><td>${hn(f.x)}</td><td class="l hc-m">${hn(f.F)} ${uF}${Math.abs(f.H) > 1e-9 ? ` (along: ${hn(f.H)})` : ''}</td></tr>`);
-    for (const q of couples) rows.push(`<tr><td class="l hc-m">${q.name}</td><td class="l">Moment (couple)</td><td>${hn(q.x)}</td><td class="l hc-m">${hn(q.C)} ${uM}</td></tr>`);
-    for (const d of dls) rows.push(`<tr><td class="l hc-m">${d.name}</td><td class="l">Distributed${Math.abs(d.q1 - d.q2) > 1e-12 ? ' (linear)' : ''}</td><td>${hn(d.a)} – ${hn(d.b)}</td><td class="l hc-m">${Math.abs(d.q1 - d.q2) > 1e-12 ? `${hn(d.q1)} → ${hn(d.q2)}` : hn(d.q1)} ${uQ}${Math.abs(d.p1) + Math.abs(d.p2) > 1e-9 ? ` (along: ${hn(d.p1)}${Math.abs(d.p1 - d.p2) > 1e-12 ? ` → ${hn(d.p2)}` : ''})` : ''}</td></tr>`);
-    b += rows.length ? `<div class="mxwrap"><table class="bs-table hc-t"><thead><tr><th class="l">Load</th><th class="l">Type</th><th>x [${uL}]</th><th class="l">Value (across the beam, + up)</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>` : p('There are no loads on the beam.');
-    b += `<h4>Free-body diagram</h4>` + beamSketchSVG(R, { equiv: true }) +
-      (dls.length ? `<p class="hc-note" style="margin:4px 0 0">The distributed loads (faded) are shown with their equivalent point loads (green), at the centroids ticked in green on the axis.</p>` : '');
-    if (dls.length) {
-      b += `<h4>Equivalent loads of the distributed loads</h4>` + p('A distributed load is replaced by its resultant: a force equal to the area under the load, acting through the area\'s centroid. A linear load is split into a rectangle and a triangle.');
-      for (const d of dls) {
-        const Lw = `(${hn(d.b)} − ${hn(d.a)})`;
-        b += `<div class="hc-card"><div class="hc-ch hc-m">${d.name}: from <i>x</i> = ${hn(d.a)} to ${hn(d.b)} ${uL}</div>`;
-        const ep = d.ep, tall = ep.tallAtB ? d.q2 : d.q1;
-        b += eq(`Rectangle: ${hsub('<i>W</i>', 'r')}`, `${Lw} × (${hn(ep.qr)}) = <b>${hn(d.Wr)} ${uF}</b>`, `at <i>x</i> = ${hn(d.a)} + ${Lw}/2 = ${hn(d.xr)} ${uL}`);
-        if (Math.abs(d.Wt) > 1e-12) b += eq(`Triangle: ${hsub('<i>W</i>', 't')}`, `½ × ${Lw} × (${hn(tall)} − (${hn(ep.qr)})) = <b>${hn(d.Wt)} ${uF}</b>`, `at <i>x</i> = ${hn(d.a)} + ${ep.tallAtB ? '2' : ''}${Lw}/3 = ${hn(d.xt)} ${uL} (a third of the length from its tall end)`);
-        if (Math.abs(d.Wt) > 1e-12) b += eq(`Resultant: <i>W</i>`, `${hn(d.Wr)} + (${hn(d.Wt)}) = <b>${hn(d.W)} ${uF}</b>`, `at <i>x̄</i> = ${Math.abs(d.W) > 1e-12 ? `(${hn(d.Wr)}·${hn(d.xr)} + ${hn(d.Wt)}·${hn(d.xt)}) / ${hn(d.W)} = ` : ''}${hn(d.xbar)} ${uL}`);
-        b += `</div>`;
-      }
-    }
-    h += sec(1, 'Loads and equivalent loads', b);
-  }
-
-  // ===== 2. Reactions from statics =====
-  {
-    let b = '';
-    // the left side of a cut or hinge at xh: items left of it (incl. those at xh when withAt)
-    const leftOf = (xh, withAt) => (x => (withAt ? x <= xh + eps : x < xh - eps));
-    // moment at xh of everything left of it except the unknowns: Σ F·(xh − x) + W·(xh − x̄) − Σ C, with the
-    // part of a distributed load left of xh
-    const dlLeft = (d, xh) => { // resultant and centroid of the part of d left of xh
-      const e = Math.min(d.b, xh); if (e <= d.a + eps) return null;
-      const t = e - d.a, W = d.q1 * t + d.k * t * t / 2, mom = d.q1 * t * t / 2 + d.k * t ** 3 / 3; // about a
-      return { W, xbar: Math.abs(W) > 1e-12 ? d.a + mom / W : d.a + t / 2, e };
-    };
-    const hinges = [];
-    for (const sp of R.spans) {
-      if (sp.hingeI) hinges.push({ x: sp.s0 * LF, withAt: true, side: 'right of' });
-      if (sp.hingeJ) hinges.push({ x: (sp.s0 + sp.L) * LF, withAt: false, side: 'left of' });
-    }
-    const canStatics = !frame && !tilted && !springs && unknowns.length;
-    if (frame) {
-      b += p('The beam is part of the frame, so the forces on it where other members join come from the frame analysis (see Step-by-step). Here they are checked against equilibrium.');
-    } else if (tilted || springs) {
-      b += p(`${tilted ? 'A support holds the beam at an angle to its axis' : 'A support is a spring'}, so its reaction also depends on the beam's stiffness. The reactions below come from the stiffness analysis (see Step-by-step) and are checked against equilibrium.`);
-    }
-    // equations of statics in the unknown reactions: ΣFy, ΣM about the left end, M = 0 at each hinge
-    const rows = [], rhs = [], show = [];
-    const allLoadsF = () => forces.reduce((a, f) => a + f.F, 0) + dls.reduce((a, d) => a + d.W, 0) + known.reduce((a, q) => a + q.V, 0);
-    // ΣFy
-    rows.push(unknowns.map(u => (u.k === 'R' ? 1 : 0))); rhs.push(-allLoadsF());
-    show.push({ lhs: [...unknowns.filter(u => u.k === 'R').map((u, i) => (i ? ' + ' : '') + u.name), ...forces.map(f => hTerm(f.F)), ...dls.map(d => hTerm(d.W)), ...known.map(q => hTerm(q.V))].join(''), head: sumF, note: 'forces across the beam, + up' });
-    // ΣM about x = 0 (counter-clockwise +): R·x + M + F·x + W·x̄ + C
-    const x0 = 0;
-    rows.push(unknowns.map(u => (u.k === 'R' ? u.x - x0 : 1)));
-    rhs.push(-(forces.reduce((a, f) => a + f.F * (f.x - x0), 0) + dls.reduce((a, d) => a + d.W * (d.xbar - x0), 0) + couples.reduce((a, q) => a + q.C, 0) + known.reduce((a, q) => a + q.V * (q.x - x0) + q.M, 0)));
-    {
-      const T = [];
-      for (const u of unknowns) { if (u.k === 'R' && Math.abs(u.x - x0) < eps) continue; T.push(`${T.length ? ' + ' : ''}${u.name}${u.k === 'R' ? `·${hn(u.x - x0)}` : ''}`); }
-      for (const f of forces) if (Math.abs(f.x - x0) > eps) T.push(`${hTerm(f.F, '', !T.length)}·${hn(f.x - x0)}`);
-      for (const d of dls) T.push(`${hTerm(d.W, '', !T.length)}·${hn(d.xbar - x0)}`);
-      for (const q of couples) T.push(hTerm(q.C, '', !T.length));
-      for (const q of known) { if (Math.abs(q.x - x0) > eps) T.push(`${hTerm(q.V, '', !T.length)}·${hn(q.x - x0)}`); if (Math.abs(q.M) > 1e-9) T.push(hTerm(q.M, '', !T.length)); }
-      show.push({ lhs: T.join('') || '0', head: sumM(ch.nodes[0]), note: `about the left end, node ${ch.nodes[0]} (<i>x</i> = 0), counter-clockwise +` });
-    }
-    // M = 0 at each hinge, from the left
-    for (const hg of hinges) {
-      const L = leftOf(hg.x, hg.withAt);
-      if (hg.x < eps && !hg.withAt) continue;
-      if (hg.x > Ltot - eps && hg.withAt) continue;
-      rows.push(unknowns.map(u => (L(u.x) ? (u.k === 'R' ? hg.x - u.x : -1) : 0)));
-      let k0 = 0; const T = [];
-      for (const u of unknowns) if (L(u.x)) { if (u.k === 'R') { if (Math.abs(hg.x - u.x) > eps) T.push(`${T.length ? ' + ' : ''}${u.name}·${hn(hg.x - u.x)}`); } else T.push(`${T.length ? ' ' : ''}− ${u.name}`); }
-      for (const f of forces) if (L(f.x)) { k0 += f.F * (hg.x - f.x); if (Math.abs(hg.x - f.x) > eps) T.push(`${hTerm(f.F, '', !T.length)}·${hn(hg.x - f.x)}`); }
-      for (const q of couples) if (L(q.x)) { k0 -= q.C; T.push(hTerm(-q.C, '', !T.length)); }
-      for (const d of dls) { const pl = dlLeft(d, hg.x); if (pl) { k0 += pl.W * (hg.x - pl.xbar); T.push(`${hTerm(pl.W, '', !T.length)}·${hn(hg.x - pl.xbar)}`); } }
-      for (const q of known) if (L(q.x)) { k0 += q.V * (hg.x - q.x) - q.M; if (Math.abs(hg.x - q.x) > eps) T.push(`${hTerm(q.V, '', !T.length)}·${hn(hg.x - q.x)}`); if (Math.abs(q.M) > 1e-9) T.push(hTerm(-q.M, '', !T.length)); }
-      rhs.push(-k0);
-      show.push({ lhs: T.join('') || '0', head: `<i>M</i>(${hn(hg.x)})`, note: `hinge at <i>x</i> = ${hn(hg.x)} ${uL}: the moment there is zero (everything ${hg.side} it)` });
-    }
-    const keep = hIndependent(rows), nU = unknowns.length, nE = keep.length;
-    if (canStatics) {
-      b += p(`Unknown reactions: ${unknowns.map(u => `<span class="hc-m">${u.name}</span>`).join(', ')} (${nU}). Equations of statics: ${nE}${hinges.length ? ` (two equilibrium equations, plus one for each hinge, where the moment is zero)` : ''}.`);
-    }
-    show.forEach((e, i) => { b += `<div class="hc-eqrow"><span class="hc-head hc-m">${e.head} = 0:</span>${eq(e.lhs, '0', e.note)}</div>`; });
-    let solved = null;
-    if (canStatics && nU === nE) {
-      const A = keep.map(i => rows[i]), y = keep.map(i => rhs[i]);
-      solved = hSolve(A, y);
-    }
-    const sup = q => `${q.r.rot === 'fixed' ? 'fixed' : q.r.n >= 2 ? 'pin' : q.r.across ? 'roller' : 'support'}`;
-    if (solved) {
-      const agree = solved.every((v, i) => Math.abs(v - unknowns[i].val) <= 1e-6 * Math.max(1, Math.abs(unknowns[i].val)));
-      b += `<div class="hc-callout">Statically determinate: solving the ${nE} equations gives` +
-        unknowns.map((u, i) => res(`${u.name} = <b>${hn(solved[i])} ${u.k === 'R' ? uF : uM}</b>`, `<span class="hc-note">${sup(u.q)} at node ${u.q.id}, <i>x</i> = ${hn(u.x)} ${uL}${u.k === 'R' ? (solved[i] >= 0 ? ', upward' : ', downward') : solved[i] >= 0 ? ', counter-clockwise' : ', clockwise'}</span>`)).join('') +
-        `<div class="hc-ok">${agree ? '✓ The same as the stiffness analysis.' : '⚠ These differ from the stiffness analysis, which is used for the rest of the calculation.'}</div></div>`;
-    } else if (canStatics) {
-      const deg = nU - nE;
-      b += `<div class="hc-callout warn">${deg > 0 ? `Statically indeterminate to degree ${deg}: there are ${nU} unknown reactions but only ${nE} equations of statics, so the beam's stiffness is needed (compatibility of deflections). The reactions below come from the stiffness analysis (see Step-by-step); they are checked in the equations above.` : 'The equations cannot be solved on their own; the reactions come from the stiffness analysis.'}</div>`;
-    }
-    // the reactions used from here on, and the check of every equation with them
-    const all = supports.map(q => ({ q, name: q.fromFrame ? hsub('F', q.id) : null }));
-    if (!solved) {
-      b += `<div class="mxwrap"><table class="bs-table hc-t"><thead><tr><th class="l">Node</th><th>x [${uL}]</th><th>Across [${uF}]</th><th>Moment [${uM}]</th><th class="l"></th></tr></thead><tbody>` +
-        supports.map(q => `<tr><td class="l"><span class="bs-chip">${q.id}</span></td><td>${hn(q.x)}</td><td class="hc-m">${q.r.across || q.fromFrame ? `${hsub(q.fromFrame ? 'F' : 'R', q.id)} = ${hn(q.V)}` : '—'}</td><td class="hc-m">${q.r.rot || q.fromFrame ? `${hsub('M', q.id)} = ${hn(q.M)}` : '—'}</td><td class="l">${q.fromFrame ? (q.j.supported ? 'support and joining members' : 'from the joining members') : sup(q)}</td></tr>`).join('') + `</tbody></table></div>`;
-      const vals = unknowns.map(u => u.val);
-      const resid = rows.map((r, i) => r.reduce((a, cf, k) => a + cf * vals[k], 0) - rhs[i]);
-      const ok = resid.every(r => Math.abs(r) < 1e-6 * Math.max(1, Math.abs(allLoadsF()) * Math.max(1, Ltot)));
-      b += `<div class="hc-ok">${ok ? '✓ With these values every equation above balances (to rounding).' : '⚠ The equations do not balance exactly; check the model.'}</div>`;
-    }
-    // along the beam
-    const axLoads = forces.reduce((a, f) => a + f.H, 0) + dls.reduce((a, d) => a + d.Pax, 0), axSup = supports.filter(q => q.r.along || q.fromFrame);
-    if (Math.abs(axLoads) > 1e-9 || axSup.some(q => Math.abs(q.H) > 1e-9)) {
-      b += `<h4>Along the beam</h4><div class="hc-eqrow"><span class="hc-head hc-m"><span class="hc-op">ΣF</span><sub>x</sub> = 0:</span>${eq(`${axSup.map((q, i) => (i ? ' + ' : '') + hsub('H', q.id)).join('')}${Math.abs(axLoads) > 1e-9 ? hTerm(axLoads) : ''}`, '0', 'forces along the beam, + to the right')}</div>`;
-      b += res(axSup.map(q => `${hsub('H', q.id)} = <b>${hn(q.H)} ${uF}</b>`).join(', '), axSup.length > 1 ? '<span class="hc-note">more than one support holds the beam along its length, so these come from the analysis</span>' : '');
-    }
-    h += sec(2, 'Reactions', b);
-  }
-
-  // ===== 3. Shear and moment by the method of sections =====
-  // everything acting on the beam, with the reactions known now (display units, + up / counter-clockwise)
-  const pointF = [...forces.map(f => ({ name: f.name, x: f.x, F: f.F, react: false })), ...supports.filter(q => q.r.across || q.fromFrame).map(q => ({ name: q.fromFrame ? hsub('F', q.id) : hsub('R', q.id), x: q.x, F: q.V, react: true }))].filter(f => Math.abs(f.F) > 1e-12);
-  const pointC = [...couples.map(q => ({ name: q.name, x: q.x, C: q.C, react: false })), ...supports.filter(q => q.r.rot || q.fromFrame).map(q => ({ name: hsub('M', q.id), x: q.x, C: q.M, react: true }))].filter(q => Math.abs(q.C) > 1e-12);
-  const cuts = [0, Ltot, ...R.joints.map(j => j.s * LF), ...pointF.map(f => f.x), ...pointC.map(q => q.x), ...dls.flatMap(d => [d.a, d.b])].sort((a, b) => a - b)
-    .filter((x, i, a) => !i || x - a[i - 1] > eps);
-  const segs = [];
-  for (let k = 0; k + 1 < cuts.length; k++) {
-    const xa = cuts[k], xb = cuts[k + 1], Lft = x => x <= xa + eps;
-    let V = [0], M = [0];
-    const tV = [], tM = [];
-    // everything left of the cut, from left to right
-    const items = [...pointF.map(f => ({ x: f.x, t: 0, f })), ...pointC.map(q => ({ x: q.x, t: 1, q })), ...dls.map(d => ({ x: d.a, t: 2, d }))].sort((u, v) => u.x - v.x || u.t - v.t);
-    for (const it of items) {
-      const { f, q, d } = it;
-      if (f) { if (!Lft(f.x)) continue; V = Poly.add(V, [f.F]); M = Poly.add(M, Poly.scale(Poly.pow(f.x, 1), f.F)); tV.push(hTerm(f.F, '', !tV.length)); tM.push(hTerm(f.F, hShift(f.x), !tM.length)); continue; }
-      if (q) { if (!Lft(q.x)) continue; M = Poly.add(M, [-q.C]); tM.push(hTerm(-q.C, '', !tM.length)); continue; }
-      if (d.b <= xa + eps) { // wholly left of the cut: its resultant
-        V = Poly.add(V, [d.W]); M = Poly.add(M, Poly.scale(Poly.pow(d.xbar, 1), d.W));
-        tV.push(hTerm(d.W, '', !tV.length)); tM.push(hTerm(d.W, hShift(d.xbar), !tM.length));
-      } else if (d.a <= xa + eps) { // the cut is inside it: the part from a to x
-        const v = Poly.add(Poly.scale(Poly.pow(d.a, 1), d.q1), Poly.scale(Poly.pow(d.a, 2), d.k / 2));
-        const mm = Poly.add(Poly.scale(Poly.pow(d.a, 2), d.q1 / 2), Poly.scale(Poly.pow(d.a, 3), d.k / 6));
-        V = Poly.add(V, v); M = Poly.add(M, mm);
-        const sh = hShift(d.a), sq = n => (Math.abs(d.a) < 1e-9 ? `${hx}<sup>${n}</sup>` : `${sh}<sup>${n}</sup>`);
-        const inV = [hTerm(d.q1, sh, true), ...(Math.abs(d.k) > 1e-12 ? [hTerm(d.k / 2, sq(2))] : [])].join('');
-        const inM = [hTerm(d.q1 / 2, sq(2), true), ...(Math.abs(d.k) > 1e-12 ? [hTerm(d.k / 6, sq(3))] : [])].join('');
-        tV.push(`${tV.length ? ' + ' : ''}[${inV}]`); tM.push(`${tM.length ? ' + ' : ''}[${inM}]`);
-      }
-    }
-    segs.push({ k: k + 1, xa, xb, V, M, tV, tM });
-  }
-  // the axis ticks of the beam sketch, for the cut sketches (positions in meters)
-  const axTicks = [[0, 'node'], [R.L, 'node'], ...R.joints.map(j => [j.s, 'node']), ...LL.points.map(q => [q.s, 'load']), ...LL.dist.flatMap(d => [[d.a, 'load'], [d.b, 'load']])];
-  {
-    let b = p(`The beam is cut at a point <i>x</i> in each segment between loads, supports and load ends. The part to the left of the cut is in equilibrium under the loads on it, the reactions, and the shear <i>V</i>(<i>x</i>) and moment <i>M</i>(<i>x</i>) at the cut (drawn positive). Summing forces gives <i>V</i>; summing moments about the cut gives <i>M</i>.`);
-    for (const g of segs) {
-      const Vs = hsub('<i>V</i>', g.k), Ms = hsub('<i>M</i>', g.k);
-      const roots = hRoots(g.V, g.xa, g.xb);
-      const vals = `<i>V</i>(${hn(g.xa)}<sup>+</sup>) = ${hn(Poly.at(g.V, g.xa))}, <i>V</i>(${hn(g.xb)}<sup>−</sup>) = ${hn(Poly.at(g.V, g.xb))} ${uF} · <i>M</i>(${hn(g.xa)}) = ${hn(Poly.at(g.M, g.xa))}, <i>M</i>(${hn(g.xb)}) = ${hn(Poly.at(g.M, g.xb))} ${uM}`;
-      b += `<div class="hc-card hc-seg">
-        <div class="hc-ch">Segment ${g.k} <span class="hc-m">${hn(g.xa)} ≤ <i>x</i> ≤ ${hn(g.xb)}</span> <span class="hc-unit">${uL}</span></div>
-        ${handFBD(R, g, pointF, pointC, dls, LF, axTicks)}
-        <div class="hc-segl">
-        <div class="hc-eqrow"><span class="hc-head hc-m">${sumF} = 0:</span>${eq(`${g.tV.join('') || '0'} − ${Vs}(<i>x</i>)`)}</div>
-        ${res(`∴ ${Vs}(<i>x</i>) = <b>${hPoly(g.V)}</b>`)}
-        <div class="hc-eqrow"><span class="hc-head hc-m">${sumM('cut')} = 0:</span>${eq(`${g.tM.join('') || '0'} − ${Ms}(<i>x</i>)`)}</div>
-        ${res(`∴ ${Ms}(<i>x</i>) = <b>${hPoly(g.M)}</b>`)}
-        <div class="hc-vals">${vals}</div>
-        ${roots.map(x => `<div class="hc-vals hc-zero"><span class="hc-m">${Vs}(<i>x</i>) = 0 at <i>x</i> = <b>${hn(x)} ${uL}</b> → ${Ms} = <b>${hn(Poly.at(g.M, x))} ${uM}</b></span> (a local ${Poly.at(Poly.der(g.V), x) < 0 ? 'maximum' : 'minimum'} of the moment)</div>`).join('')}
-      </div></div>`;
-      g.roots = roots;
-    }
-    // the largest moments: at segment ends and where V = 0
-    const cand = [];
-    for (const g of segs) { cand.push({ x: g.xa, M: Poly.at(g.M, g.xa) }, { x: g.xb, M: Poly.at(g.M, g.xb) }); for (const x of g.roots) cand.push({ x, M: Poly.at(g.M, x) }); }
-    const Mmax = cand.reduce((a, q) => (q.M > a.M ? q : a), cand[0]), Mmin = cand.reduce((a, q) => (q.M < a.M ? q : a), cand[0]);
-    const Vmax = segs.flatMap(g => [{ x: g.xa, V: Poly.at(g.V, g.xa) }, { x: g.xb, V: Poly.at(g.V, g.xb) }]).reduce((a, q) => (Math.abs(q.V) > Math.abs(a.V) ? q : a));
-    b += `<div class="hc-callout">` +
-      res(`|<i>V</i>|<sub>max</sub> = <b>${hn(Math.abs(Vmax.V))} ${uF}</b>`, `<span class="hc-note">at <i>x</i> = ${hn(Vmax.x)} ${uL}</span>`) +
-      (Mmax.M > 1e-9 ? res(`<i>M</i><sub>max</sub> = <b>${hn(Mmax.M)} ${uM}</b>`, `<span class="hc-note">sagging, at <i>x</i> = ${hn(Mmax.x)} ${uL}</span>`) : '') +
-      (Mmin.M < -1e-9 ? res(`<i>M</i><sub>min</sub> = <b>${hn(Mmin.M)} ${uM}</b>`, `<span class="hc-note">hogging, at <i>x</i> = ${hn(Mmin.x)} ${uL}</span>`) : '') +
-      (() => { // the equations against the analysis at every one of its points along the beam
-        const scale = Math.max(1, ...R.pts.map(q => Math.abs(q.M * MF)));
-        let worst = 0;
-        for (const q of R.pts) {
-          const x = q.s * LF, near = segs.filter(g => x >= g.xa - eps && x <= g.xb + eps);
-          if (near.length) worst = Math.max(worst, Math.min(...near.map(g => Math.abs(Poly.at(g.M, x) - q.M * MF))));
-        }
-        return `<div class="hc-ok">${worst <= 1e-6 * scale ? `✓ These equations give the same moments as the stiffness analysis at all its ${R.pts.length} points along the beam.` : `⚠ These equations differ from the analysis by up to ${hn(worst)} ${uM}.`}</div>`;
-      })() + `</div>`;
-    h += sec(3, 'Shear force and bending moment (method of sections)', b);
-    B.handMax = { Mmax, Mmin };
-  }
-
-  // ===== 4. Deflection by double integration =====
-  {
-    const segSpan = segs.map(g => R.spans.find(q => (g.xa + g.xb) / 2 >= q.s0 * LF - eps && (g.xa + g.xb) / 2 <= (q.s0 + q.L) * LF + eps));
-    // EI in force × length² of the display units; thermal curvature (1/length) adds EI·κ to M
-    const EIk = segSpan.map(sp => sp.EI * FF * LF * LF), kap = segSpan.map(sp => (sp.kth || 0) / LF);
-    let b = p(`For each segment, the curvature is <span class="hc-m"><i>v</i>″ = <i>M</i>/<i>EI</i></span>. Integrating <i>M</i>(<i>x</i>) once gives the slope and twice the deflection; each segment has two constants, <span class="hc-m">${hsub('<i>C</i>', '1')}</span> and <span class="hc-m">${hsub('<i>C</i>', '2')}</span>, found from the supports and from continuity between segments.`);
-    if (segSpan.some(sp => sp.shear)) b += `<div class="hc-callout warn">The analysis includes shear deformation (Timoshenko); this integration covers bending only, so its deflections are slightly smaller.</div>`;
-    // EI of each member (once when they are all the same)
-    const sps = [...new Set(segSpan)].filter((sp, i, a) => a.findIndex(o => Math.abs(o.EI - sp.EI) < 1e-9 * sp.EI) === i);
-    b += `<div class="hc-eqrow">${sps.map(sp => {
-      const mb = m.members.find(x => x.id === sp.id), sc = mb && m.sections.find(x => x.id === mb.section), mt = mb && m.materials.find(x => x.id === mb.material);
-      const pr = sc ? sectionPropsOf(sc) : null;
-      const who = sps.length > 1 ? ` (members ${segSpan.filter(o => Math.abs(o.EI - sp.EI) < 1e-9 * sp.EI).map(o => o.id).filter((v, i, a) => a.indexOf(v) === i).join(', ')})` : '';
-      return eq(`<i>EI</i>${who}`, `${mt ? fq('stress', mt.E) : ''} × ${pr ? `${hn(toU('inertia', pr.I * 1e12), 1)} ${unit('inertia')}` : ''} = <b>${hn(sp.EI * FF * LF * LF)} ${uF}·${uL}²</b>`);
-    }).join('')}</div>`;
-    // per segment: EI·θ = ∫M + C1 , EI·v = ∫∫M + C1 x + C2  (with EI·κ for a temperature gradient)
-    const I1 = segs.map((g, i) => Poly.int(Poly.add(g.M, [EIk[i] * kap[i]]))), I2 = I1.map(Poly.int);
-    const n = segs.length, rows = [], rhs = [], conds = [];
-    // solved for D = C / EI (better scaled): θ = I1/EI + D1, v = I2/EI + D1·x + D2
-    const th = (i, x) => { const r = new Array(2 * n).fill(0); r[2 * i] = 1; return { r, k: Poly.at(I1[i], x) / EIk[i] }; };
-    const vv = (i, x) => { const r = new Array(2 * n).fill(0); r[2 * i] = x; r[2 * i + 1] = 1; return { r, k: Poly.at(I2[i], x) / EIk[i] }; };
-    const segAt = x => { let i = segs.findIndex(g => x >= g.xa - eps && x <= g.xb + eps); return i < 0 ? 0 : i; };
-    const dispL = v => v * LF; // a displacement of the analysis (m) in display length units
-    for (const j0 of R.joints) {
-      // a rigid support's movement is zero (the analysis leaves rounding residue of about 1e-12)
-      const j = { ...j0, v: Math.abs(j0.v) < 1e-9 ? 0 : j0.v, rz: Math.abs(j0.rz) < 1e-11 ? 0 : j0.rz };
-      const x = j.s * LF, i = segAt(x), r = j.restraint, fromFrame = frame && j.joins;
-      if (r.across || fromFrame) { const e = vv(i, x); rows.push(e.r); rhs.push(dispL(j.v) - e.k); conds.push(`<span class="hc-m"><i>v</i>(${hn(x)}) = ${hn(dispL(j.v))}</span> <span class="hc-note">${fromFrame && !j.supported ? 'node ' + j.id + ' moves with the frame (from the analysis)' : Math.abs(j.v) > 1e-12 ? `support at node ${j.id} settles or springs (from the analysis)` : `support at node ${j.id} does not move`}</span>`); }
-      const hingedHere = R.spans.some(sp => (sp.hingeI && Math.abs(sp.s0 * LF - x) < eps) || (sp.hingeJ && Math.abs((sp.s0 + sp.L) * LF - x) < eps));
-      if ((r.rot || fromFrame) && !hingedHere) { const e = th(i, x); rows.push(e.r); rhs.push(j.rz - e.k); conds.push(`<span class="hc-m"><i>θ</i>(${hn(x)}) = ${hn(j.rz)}</span> <span class="hc-note">${fromFrame && !j.supported ? `node ${j.id} turns with the frame` : `fixed support at node ${j.id}`}</span>`); }
-    }
-    for (let i = 0; i + 1 < n; i++) {
-      const x = segs[i].xb, a = vv(i, x), bq = vv(i + 1, x);
-      rows.push(a.r.map((v, k) => v - bq.r[k])); rhs.push(bq.k - a.k);
-      const hinge = R.spans.some(sp => (sp.hingeJ && Math.abs((sp.s0 + sp.L) * LF - x) < eps) || (sp.hingeI && Math.abs(sp.s0 * LF - x) < eps));
-      if (!hinge) { const ta = th(i, x), tb = th(i + 1, x); rows.push(ta.r.map((v, k) => v - tb.r[k])); rhs.push(tb.k - ta.k); }
-      conds.push(`<span class="hc-m">${hsub('<i>v</i>', i + 1)}(${hn(x)}) = ${hsub('<i>v</i>', i + 2)}(${hn(x)})${hinge ? '' : `, ${hsub('<i>θ</i>', i + 1)}(${hn(x)}) = ${hsub('<i>θ</i>', i + 2)}(${hn(x)})`}</span> <span class="hc-note">${hinge ? 'hinge: the deflection is continuous but the slope may jump' : 'continuity'}</span>`);
-    }
-    const D = hSolve(rows, rhs);
-    let C = D && D.map((d, k) => d * EIk[Math.floor(k / 2)]);
-    if (C) { const big = Math.max(1e-30, ...C.map(Math.abs)); C = C.map(v => (Math.abs(v) < big * 1e-9 ? 0 : v)); } // rounding noise → 0
-    if (!C) b += `<div class="hc-callout warn">The constants cannot be found from these conditions.</div>`;
-    else {
-      b += `<h4>Conditions</h4><ul class="hc-list">${conds.map(t => `<li>${t}</li>`).join('')}</ul>`;
-      b += `<div class="mxwrap"><table class="bs-table hc-t hc-int"><thead><tr><th class="l">Segment</th><th class="l"><i>EI</i>·<i>θ</i>(<i>x</i>) = ∫<i>M</i> d<i>x</i> + <i>C</i><sub>1</sub></th><th class="l"><i>EI</i>·<i>v</i>(<i>x</i>) = ∬<i>M</i> d<i>x</i>² + <i>C</i><sub>1</sub><i>x</i> + <i>C</i><sub>2</sub></th><th><i>C</i><sub>1</sub></th><th><i>C</i><sub>2</sub></th></tr></thead><tbody>` +
-        segs.map((g, i) => `<tr><td class="l">${g.k} <span class="hc-unit">${hn(g.xa)}–${hn(g.xb)}</span></td><td class="l hc-m">${hPoly(I1[i])} + <i>C</i><sub>1</sub></td><td class="l hc-m">${hPoly(I2[i])} + <i>C</i><sub>1</sub><i>x</i> + <i>C</i><sub>2</sub></td><td class="hc-m">${hn(C[2 * i])}</td><td class="hc-m">${hn(C[2 * i + 1])}</td></tr>`).join('') + `</tbody></table></div>`;
-      // largest deflection: where θ = 0 in a segment, or at segment ends
-      const vAt = (i, x) => (Poly.at(I2[i], x) + C[2 * i] * x + C[2 * i + 1]) / EIk[i];
-      const cand = [];
-      segs.forEach((g, i) => { cand.push({ x: g.xa, v: vAt(i, g.xa) }, { x: g.xb, v: vAt(i, g.xb) }); for (const x of hRoots(Poly.add(I1[i], [C[2 * i]]), g.xa, g.xb)) cand.push({ x, v: vAt(i, x), zero: true }); });
-      const big = cand.reduce((a, q) => (Math.abs(q.v) > Math.abs(a.v) ? q : a), cand[0]), toD = v => toU('disp', v / LF);
-      const gi = segAt(big.x);
-      // against the analysis at its points (it integrates the curvature numerically, to about 0.1 %)
-      let worst = 0;
-      for (const q of R.pts) { const x = q.s * LF, i = segAt(x); worst = Math.max(worst, Math.abs(toD(vAt(i, x)) - toU('disp', q.v))); }
-      const dScale = Math.max(1e-12, ...R.pts.map(q => Math.abs(toU('disp', q.v))));
-      b += `<div class="hc-callout">` +
-        (big.zero ? p(`The slope is zero at <span class="hc-m"><i>x</i> = ${hn(big.x)} ${uL}</span> (<span class="hc-m">${hsub('<i>θ</i>', gi + 1)}(<i>x</i>) = 0</span>), where the deflection is largest:`) : '') +
-        res(`<i>δ</i><sub>max</sub> = ${hsub('<i>v</i>', gi + 1)}(${hn(big.x)}) = ${hn(big.v)} ${uL} = <b>${hn(toD(big.v), st.units === 'US' ? 4 : 3)} ${unit('disp')}</b>`, `<span class="hc-note">${big.v < 0 ? 'downward' : 'upward'}</span>`) +
-        `<div class="hc-ok">${worst <= 2e-3 * dScale ? `✓ The same deflections as the stiffness analysis along the whole beam (within ${hn(worst, 4)} ${unit('disp')}).` : `⚠ These deflections differ from the analysis by up to ${hn(worst, 4)} ${unit('disp')}.`}</div></div>`;
-    }
-    h += sec(4, 'Deflection (double integration)', b);
-  }
-
-  // ===== 5. Bending stress =====
-  {
-    const { Mmax, Mmin } = B.handMax, crit = Math.abs(Mmax.M) >= Math.abs(Mmin.M) ? Mmax : Mmin;
-    const sp = R.spans.find(q => crit.x >= q.s0 * LF - eps && crit.x <= (q.s0 + q.L) * LF + eps);
-    const mb = sp && m.members.find(x => x.id === sp.id), sc = mb && m.sections.find(x => x.id === mb.section);
-    let b = '';
-    if (sc && Math.abs(crit.M) > 1e-9) {
-      const pr = sectionPropsOf(sc), us = st.units === 'US';
-      // stress-consistent units: kip, in (ksi) or N, mm (MPa), from the moment in kN·m (crit.M is in uM: ÷ MF). (It was
-      // taken as kip-ft or kN·m whatever the units: with inches, 12 times too much; with pounds, 1000 times.)
-      const Msi = Math.abs(crit.M) / MF, half = pr.c > 0 && Math.abs(pr.c - pr.h / 2) > 1e-9 * pr.h ? 0 : 1; // (half: symmetric, c = h/2)
-      const Mc = us ? Msi / (KIP * IN) : Msi * 1e6, cc = us ? (pr.c || pr.h / 2) / IN : (pr.c || pr.h / 2) * 1000, hh = us ? pr.h / IN : pr.h * 1000, Ic = us ? pr.I / IN ** 4 : pr.I * 1e12;
-      const sig = Mc * cc / Ic, uMc = us ? 'kip-in' : 'N·mm', uc = us ? 'in' : 'mm', uI = us ? 'in⁴' : 'mm⁴', us_ = us ? 'ksi' : 'MPa';
-      b += p(`The largest moment, <span class="hc-m">|<i>M</i>| = ${hn(Math.abs(crit.M))} ${uM}</span> = ${hn(Mc, 1)} ${uMc} at <i>x</i> = ${hn(crit.x)} ${uL}, acts on section ${esc(sc.name)} (depth <i>h</i> = ${hn(hh)} ${uc}, <i>I</i> = ${hn(Ic, 1)} ${uI}). The extreme fiber is ${half ? '<span class="hc-m"><i>c</i> = <i>h</i>/2</span>' : `<span class="hc-m"><i>c</i> = ${hn(cc)} ${uc}</span> (the farther face: the section is not symmetric)`} from the neutral axis:`);
-      b += eq('<i>σ</i>', `<i>M</i>·<i>c</i> / <i>I</i> = ${hn(Mc, 1)} ${uMc} × ${hn(cc)} ${uc} / ${hn(Ic, 1)} ${uI} = <b>${hn(sig, 2)} ${us_}</b>`, `${crit.M > 0 ? 'compression at the top, tension at the bottom' : 'tension at the top, compression at the bottom'}`);
-    } else b += p('There is no bending moment, so there is no bending stress.');
-    h += sec(5, 'Bending stress', b);
-  }
-  B.R = R;
-  return `<div class="hc">${h}</div>`;
-}
-// a load or reaction name (HTML with <sub>, <i>) as SVG text: subscripts become tspans
-const svgName = n => String(n).replace(/<\/?i>/g, '').replace(/<sub>(.*?)<\/sub>/g, '<tspan baseline-shift="sub" font-size="9">$1</tspan>');
-// free body of the part left of a cut, drawn like the beam sketch: at the full beam's scale and over the
-// same measured axis, so every cut lines up with the beam above. The cut is at the segment's middle.
-// Positions here are in display length units (x); LF converts meters to them.
-function handFBD(R, g, pointF, pointC, dls, LF, axTicks) {
-  const X = x => beamX(R, x / LF), xc = (g.xa + g.xb) / 2, xr = X(xc), x0 = X(0);
-  const yb = 92, ya = yb + 86, H = ya + 40, LC = 'var(--load)', SC = 'var(--support)', IC = 'var(--select)';
-  const head = (x, y, dx, dy, col) => { const L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L; return `<polygon points="${svgNum(x)},${svgNum(y)} ${svgNum(x - ux * 9 - uy * 4.5)},${svgNum(y - uy * 9 + ux * 4.5)} ${svgNum(x - ux * 9 + uy * 4.5)},${svgNum(y - uy * 9 - ux * 4.5)}" style="fill:${col}"/>`; };
-  const arr = (x1, y1, x2, y2, col, w = 1.8) => `<line x1="${svgNum(x1)}" y1="${svgNum(y1)}" x2="${svgNum(x2 - (x2 - x1) / (Math.hypot(x2 - x1, y2 - y1) || 1) * 5)}" y2="${svgNum(y2 - (y2 - y1) / (Math.hypot(x2 - x1, y2 - y1) || 1) * 5)}" style="stroke:${col};stroke-width:${w}"/>` + head(x2, y2, x2 - x1, y2 - y1, col);
-  const lab = (x, y, txt, col, anchor = 'middle') => `<text x="${svgNum(x)}" y="${svgNum(y)}" text-anchor="${anchor}" class="hc-fv" style="fill:${col}">${txt}</text>`;
-  let h = `<svg class="hc-fbd" viewBox="0 0 ${BW} ${H}" width="${BW}" height="${H}" role="img" aria-label="Free body to the left of the cut at x">`;
-  // the part of each distributed load left of the cut
-  for (const d of dls) {
-    const e = Math.min(d.b, xc); if (e <= d.a + 1e-9) continue;
-    const n = Math.max(2, Math.round((X(e) - X(d.a)) / 22)), tops = [];
-    for (let i = 0; i <= n; i++) {
-      const x = d.a + (e - d.a) * i / n, q = d.q1 + d.k * (x - d.a), px = X(x);
-      tops.push(`${svgNum(px)},${yb - 34}`);
-      if (Math.abs(q) > 1e-12) h += q < 0 ? arr(px, yb - 34, px, yb - 5, LC, 1.1) : arr(px, yb - 5, px, yb - 34, LC, 1.1);
-    }
-    h += `<polyline points="${tops.join(' ')}" style="fill:none;stroke:${LC};stroke-width:1.3"/>`;
-  }
-  // point forces and reactions with their values; labels that would collide go a row further out
-  const rows = { up: [], down: [] };
-  const place = (side, x, w) => { const L = rows[side]; let r = 0; while ((L[r] || -1e9) > x - w / 2) r++; L[r] = x + w / 2; return r; };
-  for (const f of [...pointF].sort((a, b) => a.x - b.x)) if (f.x < xc - 1e-9) {
-    const col = f.react ? SC : LC, x = X(f.x), txt = `${hn(Math.abs(f.F))} ${unit('force')}`, w = txt.length * 7 + 10;
-    // reactions get the line across, just behind the head
-    const tk = (x1, y1, x2, y2) => (f.react ? reactTick(x1, y1, x2, y2, col) : '');
-    // a reaction is always drawn below the beam, in line with its support (pointing down when negative)
-    if (f.react && f.F < 0) { const r = place('down', x, w); h += arr(x, yb + 5, x, yb + 52 + r * 4, col) + tk(x, yb + 5, x, yb + 52 + r * 4) + lab(x, yb + 66 + r * 14, txt, col); }
-    else if (f.F < 0) { const r = place('up', x, w); h += arr(x, yb - 54 - r * 16, x, yb - 5, col) + tk(x, yb - 54 - r * 16, x, yb - 5) + lab(x, yb - 60 - r * 16, txt, col); }
-    else { const r = place('down', x, w); h += arr(x, yb + 52 + r * 4, x, yb + 5, col) + tk(x, yb + 52 + r * 4, x, yb + 5) + lab(x, yb + 66 + r * 14, txt, col); }
-  }
-  for (const q of pointC) if (q.x < xc - 1e-9) {
-    // three quarters of a circle; screen angles grow clockwise (y is down)
-    const x = X(q.x), ccw = q.C > 0, r = 15, col = q.react ? SC : LC, f0 = ccw ? Math.PI * 0.25 : Math.PI * 0.75, f1 = ccw ? f0 - Math.PI * 1.5 : f0 + Math.PI * 1.5;
-    const ex = x + r * Math.cos(f1), ey = yb + r * Math.sin(f1);
-    h += `<path d="M ${svgNum(x + r * Math.cos(f0))} ${svgNum(yb + r * Math.sin(f0))} A ${r} ${r} 0 1 ${ccw ? 0 : 1} ${svgNum(ex)} ${svgNum(ey)}" style="fill:none;stroke:${col};stroke-width:1.7"/>`;
-    h += ccw ? head(ex, ey, Math.sin(f1), -Math.cos(f1), col) : head(ex, ey, -Math.sin(f1), Math.cos(f1), col);
-    if (q.react) h += reactArcTick(x, yb, r, f1, ccw, col);
-    h += lab(x + r + 6, yb - r - 4, `${hn(Math.abs(q.C))} ${unit('moment')} ${ccw ? '↺' : '↻'}`, col, 'start');
-  }
-  // the beam up to the cut, with its hinges
-  h += `<rect x="${svgNum(x0)}" y="${yb - 4}" width="${svgNum(xr - x0)}" height="8" class="bs-beam"/>`;
-  for (const sp of R.spans) for (const [on, s, dx] of [[sp.hingeI, sp.s0, 9], [sp.hingeJ, sp.s0 + sp.L, -9]]) {
-    const x = s * LF; if (on && x < xc - 1e-9) h += `<circle cx="${svgNum(X(x) + dx)}" cy="${yb}" r="5" class="bs-hinge"/>`;
-  }
-  // the cut, down to the axis, with V(x) and M(x) on the cut face (drawn positive)
-  h += `<line x1="${svgNum(xr)}" y1="14" x2="${svgNum(xr)}" y2="${ya}" style="stroke:var(--ink);stroke-width:1;stroke-dasharray:4 3;opacity:.7"/>`;
-  // V: down onto the face from above, labeled above; M: a counter-clockwise arc round the face, labeled below
-  h += arr(xr + 8, yb - 46, xr + 8, yb - 7, IC, 2) + `<text x="${svgNum(xr + 14)}" y="${yb - 34}" class="hc-fl" style="fill:${IC}">V<tspan baseline-shift="sub" font-size="9">${g.k}</tspan>(x)</text>`;
-  const mc = xr + 12, mr = 16, s60 = Math.sin(Math.PI / 3) * mr, c60 = Math.cos(Math.PI / 3) * mr;
-  h += `<path d="M ${svgNum(mc + c60)} ${svgNum(yb + s60)} A ${mr} ${mr} 0 0 0 ${svgNum(mc + c60)} ${svgNum(yb - s60)}" style="fill:none;stroke:${IC};stroke-width:1.8"/>` +
-    head(mc + c60, yb - s60, -Math.sin(Math.PI / 3), -0.5, IC) +
-    `<text x="${svgNum(mc + mr + 6)}" y="${svgNum(yb + s60 + 10)}" class="hc-fl" style="fill:${IC}">M<tspan baseline-shift="sub" font-size="9">${g.k}</tspan>(x)</text>`;
-  h += beamAxisSVG(R, axTicks, ya, xc / LF);
-  return h + '</svg>';
-}
-function renderBeamBody() {
-  const body = $('#beam-body');
-  BW = Math.max(520, Math.floor(Math.min(body.clientWidth, 1180) - 40 - 2));
-  const hand = st.beam.view === 'hand';
-  document.querySelectorAll('#beam-view button').forEach(b => b.classList.toggle('on', (b.dataset.v === 'hand') === hand));
-  body.innerHTML = hand ? beamHandHTML() : beamHTML();
-  body.dataset.w = body.clientWidth;
-}
-function openBeam(ids = st.sel.members) {
-  const ch = beamChain(ids);
-  if (ch.error) { flash(ch.error, true); return; }
-  const opts = beamCaseOptions();
-  const active = !isEnv(st.activeCase) && opts.some(o => String(o[0]) === String(st.activeCase)) ? st.activeCase : opts.length ? opts[0][0] : null;
-  if (active == null) { flash('Add a load case first.', true); return; }
-  // a beam with no support of its own (one sitting on columns) starts with a support where members join
-  const ownSupport = ch.nodes.some(id => { const s = nodeById(id).support || {}; return ['x', 'y', 'r'].some(k => s[k] && s[k] !== 'free'); });
-  st.beam = { ids: [...ids], active, mode: st.beam && (st.beam.mode !== 'own' || ownSupport) ? st.beam.mode : ownSupport ? 'own' : 'joints', charts: {}, view: st.beam ? st.beam.view : 'results' };
-  $('#beam-case').innerHTML = opts.map(([v, n]) => `<option value="${v}">${esc(n)}</option>`).join('');
-  $('#beam-case').value = String(active);
-  $('#beam-mode').innerHTML = Object.entries(BEAM_MODES).map(([v, n]) => `<option value="${v}">${esc(n)}</option>`).join('');
-  $('#beam-mode').value = st.beam.mode;
-  $('#beam-title-note').textContent = `${ch.members.length > 1 ? `Members ${ch.members.map(o => o.mb.id).join(', ')}` : `Member ${ch.members[0].mb.id}`} · ${fLen(ch.L)}`;
-  $('#beam').hidden = false; // shown first, so the drawings can be made at its width
-  renderBeamBody();
-  $('#beam-close').focus();
-}
-function rerenderBeam() { if (st.beam && !$('#beam').hidden) { const y = $('#beam-body').scrollTop; renderBeamBody(); $('#beam-body').scrollTop = y; } }
-$('#btn-beam').addEventListener('click', () => openBeam());
-// what the printed beam report holds (chosen with ▾ next to Print / PDF, remembered in this browser)
-const BEAM_PRINT_PARTS = {
-  Results: [['data', 'Beam data'], ['sketch', 'Loading and supports sketch'], ['summary', 'Results summary'], ['checks', 'Checks (deflection, stress)'], ['reactions', 'Reactions table'],
-    ['diagN', 'Axial force diagram'], ['diagV', 'Shear force diagram'], ['diagM', 'Bending moment diagram'], ['diagv', 'Deflection diagram'], ['values', 'Values along the beam']],
-  'Hand calculations': [['h1', 'Loads and equivalent loads'], ['h2', 'Reactions'], ['h3', 'Shear and moment by sections'], ['h4', 'Deflection by double integration'], ['h5', 'Bending stress']],
-};
-function beamPrintOpts() {
-  try { const o = JSON.parse(localStorage.getItem('frame-studio-beam-report')); if (o && typeof o === 'object') return o; } catch (e) { /* storage unavailable */ }
-  return {};
-}
-const beamPartOn = (o, k) => o[k] !== false;
-function renderBeamPrintMenu() {
-  const o = beamPrintOpts();
-  $('#beam-print-menu').innerHTML = Object.entries(BEAM_PRINT_PARTS).map(([title, parts]) => `<h4>${title}</h4>` +
-    parts.map(([k, l]) => `<label class="chk"><input type="checkbox" data-bpart="${k}" ${beamPartOn(o, k) ? 'checked' : ''}> ${esc(l)}</label>`).join('')).join('') +
-    `<div class="row"><button class="btn small" data-ball="1">Select all</button><button class="btn small" data-ball="0">Clear all</button><button class="btn small" data-ball="r">Results only</button></div>`;
-}
-function setBeamPrintMenu(open) {
-  if (open) renderBeamPrintMenu();
-  $('#beam-print-menu').hidden = !open;
-  $('#beam-print-opts').setAttribute('aria-expanded', String(open));
-}
-$('#beam-print-opts').addEventListener('click', e => { e.stopPropagation(); setBeamPrintMenu($('#beam-print-menu').hidden); });
-$('#beam-print-menu').addEventListener('click', e => {
-  e.stopPropagation();
-  const all = e.target.dataset && e.target.dataset.ball;
-  if (all === undefined) return;
-  const o = {};
-  for (const [title, parts] of Object.entries(BEAM_PRINT_PARTS)) for (const [k] of parts) o[k] = all === '1' || (all === 'r' && title === 'Results');
-  try { localStorage.setItem('frame-studio-beam-report', JSON.stringify(o)); } catch (err) { /* storage unavailable */ }
-  renderBeamPrintMenu();
-});
-$('#beam-print-menu').addEventListener('change', e => {
-  const k = e.target.dataset.bpart; if (!k) return;
-  const o = beamPrintOpts(); o[k] = e.target.checked;
-  try { localStorage.setItem('frame-studio-beam-report', JSON.stringify(o)); } catch (err) { /* storage unavailable */ }
-});
-$('#beam').addEventListener('click', () => { if (!$('#beam-print-menu').hidden) setBeamPrintMenu(false); });
-window.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#beam-print-menu').hidden) { e.stopImmediatePropagation(); setBeamPrintMenu(false); } }, true);
-// printed report of the beam: a title block, the chosen parts of the results and of the hand calculations,
-// drawn at a paper width into #report, which is the only thing printed
-function printBeam() {
-  const B = st.beam; if (!B) return;
-  const ch = beamChain(B.ids); if (ch.error) { flash(ch.error, true); return; }
-  setBeamPrintMenu(false);
-  const o = beamPrintOpts(), on = k => beamPartOn(o, k);
-  const resParts = BEAM_PRINT_PARTS.Results.map(p => p[0]), handParts = BEAM_PRINT_PARTS['Hand calculations'].map(p => p[0]);
-  const withRes = resParts.some(on), withHand = handParts.some(on);
-  if (!withRes && !withHand) { flash('Nothing is chosen to print: tick some parts with ▾ next to Print / PDF.', true); return; }
-  const host = $('#report'), keepW = BW;
-  const caseName = (beamCaseOptions().find(o => String(o[0]) === String(B.active)) || [, ''])[1];
-  const who = ch.members.length > 1 ? `Members ${ch.members.map(o => o.mb.id).join(', ')}` : `Member ${ch.members[0].mb.id}`;
-  let results, hand = '';
-  BW = 680; beamIdPrefix = 'print-'; st.cssRoot = host;
-  try {
-    results = beamHTML();
-    if (withHand) hand = beamHandHTML();
-  } catch (e) { flash('Report failed: ' + e.message, true); return; }
-  finally { BW = keepW; beamIdPrefix = ''; st.cssRoot = null; }
-  const date = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
-  host.innerHTML = `<div class="beam bs-print">
-    <header class="bp-head"><div><h1>Beam report</h1><div class="meta">${esc(who)} · nodes ${ch.nodes[0]} → ${ch.nodes[ch.nodes.length - 1]} · ${fLen(ch.L)}</div></div>
-      <div class="meta bp-right">${esc(st.model.title || 'TrussFrame model')}<br>Load case: ${esc(caseName)}<br>Supports: ${esc(BEAM_MODES[B.mode])}<br>${date} · TrussFrame</div></header>
-    ${withRes ? results : ''}
-    ${withHand ? `<div class="${withRes ? 'bp-break' : ''}"><h2 class="bp-h2">Hand calculations</h2>${hand}</div>` : ''}
-  </div>`;
-  // leave out the parts that are not chosen; a Diagrams heading with no diagram left goes too, and the
-  // hand calculation steps that remain are numbered 1, 2, 3…
-  host.querySelectorAll('[data-part]').forEach(el => { if (!on(el.dataset.part)) el.remove(); });
-  host.querySelectorAll('[data-group="diagrams"]').forEach(el => { if (!el.querySelector('.bs-chart')) el.remove(); });
-  host.querySelectorAll('.hc-sec .hc-n').forEach((el, i) => { el.textContent = i + 1; });
-  host.querySelectorAll('details').forEach(d => { d.open = true; }); // the values table is printed in full
-  rerenderBeam(); // the window's own drawings again (their hover state was replaced while printing)
-  printOrSave(host, 'beam');
-}
-$('#beam-print').addEventListener('click', printBeam);
-$('#beam-close').addEventListener('click', () => { $('#beam').hidden = true; });
-$('#beam').addEventListener('click', e => { if (e.target.id === 'beam') $('#beam').hidden = true; });
-$('#beam-case').addEventListener('change', e => { const v = e.target.value; st.beam.active = v.startsWith('c') ? v : Number(v); rerenderBeam(); });
-$('#beam-mode').addEventListener('change', e => { st.beam.mode = e.target.value; rerenderBeam(); });
-$('#beam-view').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b || !st.beam) return; st.beam.view = b.dataset.v; renderBeamBody(); $('#beam-body').scrollTop = 0; });
-window.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#beam').hidden) $('#beam').hidden = true; });
-// redrawn at the new width when the window is resized
-new ResizeObserver(() => {
-  const body = $('#beam-body');
-  if (!$('#beam').hidden && st.beam && Math.abs(body.clientWidth - Number(body.dataset.w || 0)) > 6) requestAnimationFrame(rerenderBeam);
-}).observe($('#beam-body'));
-// hover: a line across every drawing at the same point, with the value of each diagram there
-$('#beam-body').addEventListener('pointermove', e => {
-  const sv = e.target.closest('.bs-svg'), B = st.beam, R = B && B.R, body = $('#beam-body');
-  if (!sv || !R) { beamHoverOff(); return; }
-  const box = sv.getBoundingClientRect(), x = (e.clientX - box.left) / box.width * BW;
-  if (x < BPL - 6 || x > BW - BPR + 6) { beamHoverOff(); return; }
-  const s = Math.max(0, Math.min(R.L, (x - BPL) / (BW - BPL - BPR) * R.L)), px = svgNum(beamX(R, s));
-  const p = { N: beamAt(R, 'N', s), V: beamAt(R, 'V', s), M: beamAt(R, 'M', s), v: beamAt(R, 'v', s) }, Qs = beamQuantities();
-  body.querySelectorAll('.bs-svg').forEach(g => {
-    const l = g.querySelector('.bs-cur'); if (l) { l.setAttribute('x1', px); l.setAttribute('x2', px); l.setAttribute('visibility', 'visible'); }
-    const Q = Qs.find(q => q.key === g.dataset.key), C = Q && B.charts[Q.key];
-    if (!C) return;
-    const v = Q.get(p), cy = svgNum(C.y(v)), dot = g.querySelector('.bs-cdot');
-    dot.setAttribute('cx', px); dot.setAttribute('cy', cy); dot.setAttribute('visibility', 'visible');
-    const tip = g.parentNode.querySelector('.bs-tip'), r = g.getBoundingClientRect(), k = r.width / BW;
-    tip.innerHTML = `<b>${Q.sym} = ${qFmt(Q, v)} ${unit(Q.q)}</b><span>x = ${fmt(toU('len', s), 2)} ${unit('len')}</span>`;
-    tip.hidden = false;
-    const tw = tip.offsetWidth, left = px * k + 12 + tw > r.width ? px * k - 12 - tw : px * k + 12;
-    tip.style.left = `${left}px`; tip.style.top = `${Math.max(4, Math.min(C.H * k - 44, cy * k - 20))}px`;
-  });
-});
-function beamHoverOff() {
-  const body = $('#beam-body');
-  body.querySelectorAll('.bs-cur, .bs-cdot').forEach(l => l.setAttribute('visibility', 'hidden'));
-  body.querySelectorAll('.bs-tip').forEach(t => { t.hidden = true; });
-}
-$('#beam-body').addEventListener('pointerleave', beamHoverOff);
-// the beam checks' limits (deflection span/…, limit stress f), saved with the model; f left blank uses the
-// material's default
-$('#beam-body').addEventListener('change', e => {
-  const k = e.target.dataset.bc;
-  if (!k) return;
-  const v = parseFloat(e.target.value);
-  if (k === 'defl' && !(v > 0)) { flash('The deflection limit is a positive number, for example 360 for span/360.', true); rerenderBeam(); return; }
-  commit(() => {
-    const bc = st.model.beamChecks = { ...(st.model.beamChecks || {}) };
-    if (k === 'defl') bc.defl = v; else bc.f = v > 0 ? fromU('stress', v) : null;
-  });
-  rerenderBeam();
-});
-
-</script>
-<script>'use strict';
 // TrussFrame: the printable report, the keyboard shortcut sheet, and the start of the app.
 // One of the app's scripts (index.html loads them in order; they share one global scope, as when they were one file).
 /* ---------------- printable report ---------------- */
@@ -20629,7 +19097,7 @@ function settingsHTML() {
     ${chk('data-set-model="axialRigid"', !!m.axialRigid, 'Axially rigid members (no axial deformation)', 'Members cannot stretch or shorten, as hand methods assume (slope-deflection, moment distribution, frame formulas). Bending is unchanged. A uniform temperature change in a member held at both ends then gives very large forces.')}
     ${chk('data-set-model="cableStraight"', !!m.cableStraight, 'Straight cables (no sag)', 'Off: a pretensioned cable sags under its own weight, which makes it softer the less tight it is (Ernst\'s formula, at the tension it has under each load). On: every cable is a straight bar, as most frame programs take it.')}
     ${chk('data-set-model="pDelta"', !!m.pDelta, 'P-Delta (second-order analysis)', 'Every load case and combination is analyzed with the axial forces acting through the sway of the structure (P-Δ) and the bending of each member (P-δ), as RISA\'s geometric stiffness method. With an ASD steel code, at 1.6 times the loads and divided by 1.6 (AISC 360 C2.1(4)). Off: first-order, as hand calculations.')}
-    <p class="hint">P-Delta: ${m.pDelta || damOn(m) ? `on${!m.pDelta ? ` with the direct analysis method${designShown() ? ' (Design tab ▸ Codes)' : ''}, whatever this tick says` : ''}${pDeltaOpts(m).pDeltaAmp > 1 ? `, at 1.6 times the loads and divided by 1.6${designShown() ? ' (the steel code is ASD)' : ''}` : ''}. Influence lines, the step-by-step solution and the beam solver stay first-order.` : (designShown() ? 'off: the moments are first-order, so the steel check leaves second-order effects to you (AISC Appendix 8).' : 'off: the moments are first-order.')}</p>
+    <p class="hint">P-Delta: ${m.pDelta || damOn(m) ? `on${!m.pDelta ? ` with the direct analysis method${designShown() ? ' (Design tab ▸ Codes)' : ''}, whatever this tick says` : ''}${pDeltaOpts(m).pDeltaAmp > 1 ? `, at 1.6 times the loads and divided by 1.6${designShown() ? ' (the steel code is ASD)' : ''}` : ''}. Influence lines and the step-by-step solution stay first-order.` : (designShown() ? 'off: the moments are first-order, so the steel check leaves second-order effects to you (AISC Appendix 8).' : 'off: the moments are first-order.')}</p>
     <h3>Touch screen <span class="hint">(this browser)</span></h3>
     ${chk('data-set-pref="vibrate"', p.vibrate, 'Vibrate on button presses and snaps', 'A short buzz for each button pressed and when a finger catches a node, a member or a grid line')}
     ${chk('data-set-pref="numpad"', p.numpad, 'Number pad for number boxes', 'Off: the phone\'s own keyboard')}
