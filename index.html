@@ -17395,6 +17395,14 @@ function flash(text, isErr) {
   placeToast(t); document.body.appendChild(t);
   setTimeout(() => t.remove(), isErr ? 6000 : Math.min(6000, 2600 + text.length * 25)); // long messages stay longer
 }
+// A message goes as soon as you do something else: a press anywhere (a tap, a click, the start of a drag or a pinch),
+// the wheel, or a key (not Shift, Ctrl, Alt or the Windows key alone). Heard first, on the way down, so a message that
+// press itself brings up (a tool's hint, "Deleted …") is made after this has run, and stays. Moving the mouse leaves
+// it, so it can still be read.
+const dropToasts = () => document.querySelectorAll('.toast').forEach(x => x.remove());
+window.addEventListener('pointerdown', dropToasts, true);
+window.addEventListener('wheel', dropToasts, { capture: true, passive: true });
+window.addEventListener('keydown', e => { if (!['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) dropToasts(); }, true);
 // The toast sits over the drawing, centered on it, near its bottom: above the Done, Delete and Edit buttons of a touch
 // screen and the legend (at the bottom of the window it covered a phone's panel tabs, and those buttons, for seconds).
 // Placed again at every redraw, as they come and go (render). With no drawing on screen it stays where the stylesheet
